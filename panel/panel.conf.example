@@ -1,0 +1,13 @@
+# 面板配置模板（对接 chiihero V4-china 版）
+# 容器部署时不用手工维护：entrypoint.sh 每次启动都会用环境变量
+# API_BASE / API_TOKEN / PANEL_PASSWORD 生成并刷新 panel.conf。
+# 只有不走容器、直接 python3 server.py 运行时才需要：复制为 panel.conf 后 chmod 600。
+API_BASE=http://script:3010
+API_TOKEN=replace-with-your-api-token
+PANEL_PASSWORD=admin
+
+# ---- 对接层参数（容器里默认值即 docker-compose.yml 的布局，一般不用改）----
+# SCRIPT_CONTAINER=microsoft-rewards-script   # 脚本容器名（「奖励中心」docker exec 用）
+# SCRIPT_CONFIG_DIR=/script/config            # 脚本 config/ 目录（config.json、schedule.json）
+# SCRIPT_SESSIONS_DIR=/script/sessions         # 脚本 sessions/ 目录（sessions.db）
+# SCRIPT_ENV_FILE=/script/.env             # 账号文件：就是 chiihero 仓库根目录的 .env（随脚本目录挂进来）

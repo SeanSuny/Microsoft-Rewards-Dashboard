@@ -1,0 +1,2504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewards 控制台</title>
+<link rel="icon" href="https://bing.com/th?id=OMR.icon-96.png&pid=Rewards" type="image/png">
+<style>
+:root{
+  --bg:#f4f4f5;
+  --card:#ffffff;
+  --line:rgba(9,9,11,.09);
+  --line-2:rgba(9,9,11,.14);
+  --txt:#09090b;
+  --dim:#52525b;
+  --dim-2:#71717a;
+  --ink:#0a0a0a;
+  --r:16px;
+  --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(9,9,11,.04),0 10px 30px rgba(9,9,11,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+.nodocker-bar{background:#111;color:#fff;font-size:13px;padding:8px 16px;text-align:center}
+    html,body{height:100%}
+body{
+  font-family:Inter,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--txt);font-size:14px;-webkit-font-smoothing:antialiased;
+}
+a{color:var(--ink);text-decoration:none}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#d4d4d8;border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+.shell{display:grid;grid-template-columns:226px 1fr;min-height:100vh}
+
+aside{position:sticky;top:0;height:100vh;padding:22px 14px;
+  border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;gap:22px}
+.logo{display:flex;align-items:center;gap:11px;padding:0 8px}
+.logo .mark{width:34px;height:34px;border-radius:11px;flex:0 0 auto;background:var(--ink);
+  color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.logo b{font-size:14px;letter-spacing:.2px;display:block;line-height:1.3;font-weight:600}
+.logo span{font-size:11px;color:var(--dim-2);font-family:var(--mono)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;
+  border:0;color:var(--dim);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;
+  font-family:inherit;transition:.15s;font-weight:500}
+nav button:hover{background:#f4f4f5;color:var(--txt)}
+nav button:focus{outline:none}
+nav button.on{background:var(--ink);color:#fff}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 6px}
+.side-foot .stat{font-size:11.5px;color:var(--dim-2);font-family:var(--mono);display:flex;justify-content:space-between}
+main{padding:28px 32px 72px;max-width:1340px;width:100%}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:23px;font-weight:650;letter-spacing:-.4px}
+.sub{color:var(--dim);font-size:12.5px;margin-top:6px;font-family:var(--mono)}
+.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:12.5px;
+  border:1px solid var(--line-2);background:#fff;color:var(--dim)}
+.pill .led{width:7px;height:7px;border-radius:50%;background:#a1a1aa}
+.pill.run{border-color:var(--ink);color:var(--txt)}
+.pill.run .led{background:var(--ink);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.btn{border:1px solid var(--line-2);background:#fff;color:var(--txt);padding:9px 16px;border-radius:10px;
+  cursor:pointer;font-size:13px;font-family:inherit;transition:.15s;font-weight:500}
+.btn:hover{background:#fafafa;border-color:rgba(9,9,11,.3);transform:translateY(-1px)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#27272a}
+.btn.danger{color:#52525b;border-color:var(--line-2);background:#fff}
+.btn.danger:hover{background:#fafafa;border-color:rgba(9,9,11,.3)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* 账号切换 */
+.acctbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-bottom:16px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.acctbar .cap{font-size:12px;color:var(--dim-2);padding-left:8px;letter-spacing:.4px;white-space:nowrap}
+.seg{display:flex;gap:4px;background:#f4f4f5;border-radius:11px;padding:4px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--dim);font-family:inherit;font-size:12.5px;
+  padding:7px 16px;border-radius:8px;cursor:pointer;transition:.15s;font-weight:500;white-space:nowrap}
+.seg button:hover{color:var(--txt)}
+.seg button.on{background:var(--ink);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(9,9,11,.18)}
+
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.card-h h3#chartTitle,.card-h h3#barsTitle{text-transform:none;letter-spacing:.2px}
+.card-h h3{font-size:11.5px;font-weight:600;color:var(--dim-2);letter-spacing:.7px;text-transform:uppercase}
+.kpi{min-height:150px;display:flex;flex-direction:column}
+.kpi .label{font-size:12px;color:var(--dim);letter-spacing:.2px}
+.kpi .val{font-size:31px;font-weight:680;letter-spacing:-1.2px;margin-top:10px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .val small{font-size:13px;font-weight:500;color:var(--dim-2);margin-left:4px;letter-spacing:0}
+.kpi .delta{font-size:12px;margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);flex-wrap:wrap;color:var(--dim-2)}
+.up{color:#0a0a0a;font-weight:600} .down{color:#71717a;font-weight:500} .flat{color:var(--dim-2)}
+.spark{display:flex;align-items:flex-end;gap:3px;height:32px;margin-top:10px}
+.spark i{flex:1;background:#a1a1aa;border-radius:3px 3px 0 0;min-height:2px;transition:.2s}
+.spark i.on{background:var(--ink)}
+
+.chart-tools{display:flex;gap:4px;align-items:center}
+.chip{padding:5px 12px;border-radius:8px;border:1px solid var(--line-2);background:#fff;color:var(--dim);
+  font-size:12px;cursor:pointer;font-family:inherit;transition:.15s;font-weight:500}
+.chip:hover{color:var(--txt);border-color:rgba(9,9,11,.3)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chart-wrap{position:relative}
+svg.chart{width:100%;height:250px;display:block;overflow:visible}
+.grid-line{stroke:rgba(9,9,11,.10);stroke-width:1}
+.axis-txt{fill:#71717a;font-size:10.5px;font-family:var(--mono)}
+.dot{fill:#fff;stroke:var(--ink);stroke-width:2;opacity:.45;transition:.12s}
+.dot.on{opacity:1;r:5.5}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:9px;padding:9px 12px;
+  font-size:12px;box-shadow:0 12px 30px rgba(9,9,11,.25);opacity:0;transform:translate(-50%,-115%);
+  transition:.12s;white-space:nowrap;z-index:5}
+.tip.on{opacity:1}
+.tip b{font-size:14px;display:block;margin-bottom:2px;font-weight:600}
+.tip span{color:rgba(255,255,255,.72);font-family:var(--mono);font-size:11px}
+
+.bars{display:flex;flex-direction:column;gap:13px}
+.bar-row .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px}
+.bar-row .top b{font-family:var(--mono);font-weight:600}
+.track{height:8px;border-radius:99px;background:#f4f4f5;overflow:hidden}
+.fill{height:100%;border-radius:99px;min-width:6px;background:var(--ink);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.legend{display:flex;flex-wrap:wrap;gap:9px 15px;margin-top:15px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px}
+.legend span{font-size:11.5px;color:var(--dim-2)}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim-2);font-weight:500;font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+  padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid rgba(9,9,11,.05);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:.14s}
+tbody tr:hover td{background:#fafafa}
+.mono{font-family:var(--mono);font-size:12.5px}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;font-size:11.5px;background:#f4f4f5;color:#3f3f46}
+.tag.g{background:#f0fdf4;color:#15803d}
+.tag.r{background:#fef2f2;color:#b91c1c}
+.numtable th:nth-child(n+2),.numtable td:nth-child(n+2){text-align:right}
+.numtable td:last-child,.numtable th:last-child{text-align:right}
+
+#logbox{font-family:var(--mono);font-size:12px;line-height:1.7;height:440px;overflow:auto;background:#fafafa;
+  border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-wrap;word-break:break-all;color:#27272a}
+.l-time{color:#a1a1aa}
+.l-err{color:#b91c1c} .l-warn{color:#b45309} .l-ok{color:#15803d} .l-dim{color:#52525b}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(9,9,11,.06)}
+.row:last-child{border-bottom:0}
+.k{color:var(--dim);font-size:12.5px}
+.sw{position:relative;width:40px;height:22px;border-radius:999px;background:#e4e4e7;cursor:pointer;transition:.18s;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 2px rgba(9,9,11,.2);transition:.18s}
+.sw.on{background:var(--ink)}
+.sw.on::after{left:21px}
+input[type=text],input[type=password],input[type=number],textarea,select{
+  background:#fff;border:1px solid var(--line-2);color:var(--txt);border-radius:10px;padding:9px 12px;
+  font-size:13px;font-family:inherit;width:100%;transition:.15s}
+/* 顶栏账号下拉：不套用全局 select 的 100% 宽度，和状态灯、按钮保持同一行 */
+header .actions{flex-wrap:nowrap}
+header .actions #runAccount{width:auto;min-width:128px;max-width:240px;flex:0 1 auto;padding-right:32px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(9,9,11,.07)}
+textarea{font-family:var(--mono);font-size:12px;line-height:1.65;resize:vertical}
+.hint{color:var(--dim-2);font-size:11.5px;line-height:1.65}
+.sec{display:none;animation:fade .22s ease}
+.sec.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+#login{position:fixed;inset:0;background:rgba(244,244,245,.94);display:flex;align-items:center;justify-content:center;
+  z-index:50;backdrop-filter:blur(8px)}
+#login .box{width:340px;padding:28px;border-radius:18px;background:#fff;border:1px solid var(--line);
+  box-shadow:0 30px 70px rgba(9,9,11,.14)}
+#login h2{font-size:17px;margin-bottom:6px;font-weight:650}
+#login p{color:var(--dim-2);font-size:12.5px;margin-bottom:18px}
+/* 登录助手对话框：沿用登录遮罩的样式，更宽一些，放日志和输入框 */
+#loginDlg{position:fixed;inset:0;background:rgba(244,244,245,.94);display:none;align-items:center;justify-content:center;
+  z-index:60;backdrop-filter:blur(8px)}
+#loginDlg .box{width:min(620px,94vw);max-height:92vh;overflow:auto;padding:26px;border-radius:18px;background:#fff;
+  border:1px solid var(--line);box-shadow:0 30px 70px rgba(9,9,11,.14)}
+#lgLog{height:230px;overflow:auto;background:#fafafa;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;
+  font-size:12px;line-height:1.65;font-family:var(--mono);white-space:pre-wrap;word-break:break-all}
+.lg-ask{border:1px solid var(--ink);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff}
+.flash{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:11px;background:var(--ink);color:#fff;
+  font-size:13px;opacity:0;transform:translateY(10px);transition:.25s;z-index:60;box-shadow:0 16px 40px rgba(9,9,11,.25)}
+.flash.on{opacity:1;transform:none}
+.empty{color:var(--dim-2);font-size:12.5px;padding:18px 0;text-align:center}
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:row;align-items:center;gap:12px;overflow-x:auto;padding:12px 14px}
+  .logo span,.side-foot{display:none}
+  nav{flex-direction:row}
+  nav button{white-space:nowrap;padding:8px 12px}
+  main{padding:18px}
+  header .actions{flex-wrap:wrap}
+  .kpi .val{font-size:25px}
+  #chartGrid{grid-template-columns:1fr!important}
+}
+
+/* ===== 全局悬浮说明（鼠标停留 / 点击都触发）===== */
+#tipbox{position:fixed;z-index:99999;max-width:300px;background:#111114;color:#fff;border:1px solid rgba(255,255,255,.14);
+  border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.55;box-shadow:0 8px 28px rgba(0,0,0,.28);
+  pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s ease,transform .12s ease}
+#tipbox.on{opacity:1;transform:translateY(0)}
+[data-tip]{cursor:help}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="box">
+    <h2>Rewards 控制台</h2>
+    <p>请输入面板密码</p>
+    <input type="password" id="pw" placeholder="密码" autocomplete="current-password">
+    <div style="height:14px"></div>
+    <button class="btn primary" style="width:100%" id="loginBtn">登录</button>
+    <div class="hint" id="loginErr" style="color:#b91c1c;margin-top:10px"></div>
+  </div>
+</div>
+
+<div id="loginDlg">
+  <div class="box">
+    <div class="card-h"><h3>账号登录</h3><button class="btn sm" id="lgClose">关闭</button></div>
+    <div class="hint" id="lgSub"></div>
+    <div id="lgAsk" class="lg-ask" style="display:none">
+      <div id="lgQ" style="font-weight:600;margin-bottom:8px"></div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="lgInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在这里输入，回车提交">
+        <button class="btn primary" id="lgSend" style="white-space:nowrap">提交</button>
+      </div>
+      <div class="hint" id="lgLeft" style="margin-top:6px"></div>
+    </div>
+    <div id="lgLog"></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <label class="hint" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer">
+        <input type="checkbox" id="lgFresh" style="width:auto"> 强制重新登录</label>
+      <button class="btn primary" id="lgStart">开始登录</button>
+      <button class="btn danger" id="lgCancel">取消登录</button>
+    </div>
+    <div class="hint" id="lgMsg" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="shell">
+  <aside>
+    <div class="logo">
+      <div class="mark">R</div>
+      <div><b>Microsoft Rewards</b><span id="verText">脚本 —</span></div>
+    </div>
+    <nav>
+      <button class="on" data-sec="dash">总览</button>
+      <button data-sec="acct">账号与会话</button>
+      <button data-sec="logs">运行日志</button>
+      <button data-sec="conf">任务配置</button>
+      <button data-sec="rewards">奖励中心</button>
+      <button data-sec="settings">设置</button>
+    </nav>
+    <div class="side-foot">
+      <div class="stat"><span>调度</span><span id="footSched">—</span></div>
+      <button class="btn sm ghost" id="logoutBtn">退出登录</button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <h1 id="pageTitle">总览</h1>
+        <div class="sub" id="pageSub">正在连接…</div>
+      </div>
+      <div class="actions">
+        <span class="pill" id="statePill"><span class="led"></span><span id="stateTxt">—</span></span>
+        <select id="runAccount" title="选择要运行的账号；默认全部"><option value="">全部账号</option></select>
+        <button class="btn primary" id="startBtn">立即运行</button>
+        <button class="btn danger" id="stopBtn">停止</button>
+      </div>
+    </header>
+
+    <div class="sec on" id="sec-dash">
+      <div class="acctbar">
+        <span class="cap">查看账号</span>
+        <div class="seg" id="acctSeg"></div>
+      </div>
+
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card kpi">
+          <div class="label" id="kTodayLabel">今日收益</div>
+          <div class="val" id="kToday">—<small>分</small></div>
+          <div class="delta" id="kTodayDelta">—</div>
+          <div class="spark" id="spark7"></div>
+        </div>
+        <div class="card kpi">
+          <div class="label" id="k7Label">近 7 日合计</div>
+          <div class="val" id="k7">—<small>分</small></div>
+          <div class="delta"><span id="k7Avg">日均 —</span></div>
+        </div>
+        <div class="card kpi">
+          <div class="label" id="kBalLabel">累计余额</div>
+          <div class="val" id="kBal">—<small>分</small></div>
+          <div class="delta"><span id="kBalSub">两账号合计</span></div>
+        </div>
+        <div class="card kpi">
+          <div class="label">本次运行</div>
+          <div class="val" id="kRun">—</div>
+          <div class="delta"><span id="kRunSub">空闲</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>系统状态</h3><span class="hint"><span id="sysHost">—</span> · 更新于 <span id="sysAt">—</span></span></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
+          <div><div class="k">CPU</div><div class="v" id="sysCpu">—</div></div>
+          <div><div class="k">内存</div><div class="v" id="sysMem">—</div></div>
+          <div><div class="k">磁盘 /</div><div class="v" id="sysDisk">—</div></div>
+          <div><div class="k">温度</div><div class="v" id="sysTemp">—</div></div>
+          <div><div class="k">容器</div><div class="v" id="sysCont">—</div></div>
+          <div><div class="k">运行时长</div><div class="v" id="sysUp">—</div></div>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);margin-bottom:14px" id="chartGrid">
+        <div class="card">
+          <div class="card-h">
+            <h3 id="chartTitle">收益趋势</h3>
+            <div class="chart-tools" id="rangeChips">
+              <button class="chip on" data-days="7">7 天</button>
+              <button class="chip" data-days="14">14 天</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg class="chart" id="chart" viewBox="0 0 760 250" preserveAspectRatio="none"></svg>
+            <div class="tip" id="tip"></div>
+          </div>
+          <div class="hint" id="chartNote" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3 id="barsTitle">收益构成 · 近 7 日</h3></div>
+          <div class="bars" id="bars"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+
+      <div class="grid g2">
+        <div class="card">
+          <div class="card-h"><h3>账号对比</h3><span class="hint" id="cmpHint">近 7 日</span></div>
+          <table class="numtable"><thead><tr><th>账号</th><th id="cmpRangeTh">区间</th><th>今日</th><th>余额</th><th>趋势</th></tr></thead>
+          <tbody id="cmpTable"></tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>最近运行</h3></div>
+          <table class="numtable"><thead><tr><th>日期</th><th>收益</th><th>账号</th></tr></thead>
+          <tbody id="recentTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-acct">
+      <div class="card" id="acctSrcNote" style="display:none;margin-bottom:14px">
+        <div class="card-h"><h3>账号需要注意</h3></div>
+        <ul class="hint" id="acctSrcNoteList" style="margin:0;padding-left:18px"></ul>
+      </div>
+      <div class="card" id="addAcctCard" style="margin-bottom:14px">
+        <div class="card-h"><h3>添加账号</h3><span class="hint" id="acctFileHint">写入脚本目录的 .env 文件；保存后会自动重启脚本容器以加载新账号（约 15 秒，任务运行中不可操作）</span></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+          <div><div class="k" style="margin-bottom:6px">邮箱</div><input type="text" id="newEmail" placeholder="xxx@qq.com" autocomplete="off"></div>
+          <div><div class="k" style="margin-bottom:6px">密码</div><input type="password" id="newPass" placeholder="微软账号密码" autocomplete="new-password"></div>
+          <div><div class="k" style="margin-bottom:6px">区域</div><input type="text" id="newGeo" value="cn"></div>
+          <div><div class="k" style="margin-bottom:6px">TOTP 密钥（可选）</div><input type="text" id="newTotp" placeholder="留空即可" autocomplete="off"></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="addAcctBtn">添加账号</button>
+          <span class="hint" id="addAcctMsg"></span>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>账号信息</h3></div>
+        <table><thead><tr><th>#</th><th>邮箱</th><th>区域</th><th>备注</th><th>累计积分</th><th>连续成功</th><th>上次运行</th><th>状态</th><th></th></tr></thead>
+        <tbody id="acctTable"></tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-h">
+          <h3>登录会话（Cookie）</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="hint">失效时删除会话，下次运行自动重登（按账号整删）；遇到验证码可在账号列表点「登录」当场完成</span>
+          </div>
+        </div>
+        <table><thead><tr><th>邮箱</th><th>平台</th><th>Cookie 数</th><th>更新时间</th><th></th></tr></thead>
+        <tbody id="sessTable"></tbody></table>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-logs">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>运行历史</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="hint">最近 3 天</span>
+            <select id="runAcct" style="width:auto"><option value="">全部账号</option></select>
+          </div>
+        </div>
+        <table><thead><tr><th>开始</th><th>耗时</th><th>状态</th><th>得分</th><th>账号明细</th></tr></thead>
+          <tbody id="runTb"><tr><td colspan="5" class="hint">暂无记录</td></tr></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h3>运行日志</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <label class="hint" style="display:flex;gap:6px;align-items:center;cursor:pointer">
+              <input type="checkbox" id="zhLog" checked style="width:auto">中文日志
+            </label>
+            <label class="hint" style="display:flex;gap:6px;align-items:center;cursor:pointer">
+              <input type="checkbox" id="autoScroll" checked style="width:auto">自动滚动
+            </label>
+          </div>
+        </div>
+        <div id="logbox">等待日志…</div>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-conf">
+      <div class="grid g2">
+        <div class="card"><div class="card-h"><h3>任务开关</h3></div><div id="taskToggles"></div></div>
+        <div class="card"><div class="card-h"><h3>搜索与行为</h3></div><div id="searchToggles"></div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h">
+          <h3>高级 · config.json</h3>
+          <div style="display:flex;gap:8px">
+            <button class="btn sm" id="reloadConf">重新载入</button>
+            <button class="btn sm primary" id="saveJson">保存 JSON</button>
+          </div>
+        </div>
+        <textarea id="jsonBox" rows="20" spellcheck="false"></textarea>
+        <div class="hint" style="margin-top:8px">保存自动备份为 config.json.bak，改动下次运行生效。</div>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-settings">
+      <div class="card">
+        <div class="card-h"><h3>设置</h3><span class="hint">运行计划 / 推送 / 代理 / 备份都在这里</span></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:4px">
+          <button class="btn" data-open="sched" style="text-align:left;padding:14px 16px;height:auto">
+            <div style="font-weight:600;margin-bottom:4px">运行计划</div>
+            <div class="hint" style="font-weight:400">每日自动运行时间、并发数、账号独立任务</div>
+          </button>
+          <button class="btn" data-open="notify" style="text-align:left;padding:14px 16px;height:auto">
+            <div style="font-weight:600;margin-bottom:4px">推送渠道</div>
+            <div class="hint" style="font-weight:400">运行结束通知、每日汇总、频道配置</div>
+          </button>
+          <button class="btn" data-open="proxy" style="text-align:left;padding:14px 16px;height:auto">
+            <div style="font-weight:600;margin-bottom:4px">代理管理</div>
+            <div class="hint" style="font-weight:400">长效 SOCKS5 / HTTP 代理，按账号绑定</div>
+          </button>
+          <button class="btn" data-open="backup" style="text-align:left;padding:14px 16px;height:auto">
+            <div style="font-weight:600;margin-bottom:4px">备份与恢复</div>
+            <div class="hint" style="font-weight:400">配置打包下载、一键回滚</div>
+          </button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><h3>面板信息</h3></div>
+        <table><tbody>
+          <tr><td class="k">面板版本</td><td id="setVer">—</td></tr>
+          <tr><td class="k">对接脚本</td><td id="setTarget">—</td></tr>
+          <tr><td class="k">调度</td><td id="setSched">—</td></tr>
+          <tr><td class="k">并发</td><td id="setClusters">—</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-backup">
+      <div class="card">
+        <div class="card-h"><h3>配置备份</h3><span class="hint">.env / config.json / 计划 / 代理 / 奖励 / 推送</span></div>
+        <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="bkCreate">立即备份</button>
+          <span class="hint" id="bkMsg"></span>
+        </div>
+        <table style="margin-top:12px"><thead><tr><th>名称</th><th>大小</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody id="bkTb"><tr><td colspan="4" class="hint">暂无备份</td></tr></tbody></table>
+        <div class="hint" style="margin-top:10px">恢复会先把当前文件另存到 restore-before-时间戳/，再覆盖；.env 改动会自动重启脚本容器以生效。</div>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-sched">
+      <div class="card" style="max-width:620px">
+        <div class="card-h"><h3>每日自动运行</h3></div>
+        <div class="row">
+          <div><div>启用计划任务</div><div class="hint">计划写进脚本容器，到点由它的 cron 触发（面板自身不再起全局定时器）</div></div>
+          <div class="sw" id="schedSw"></div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="k" style="margin-bottom:7px">Cron 表达式（分 时 日 月 周）</div>
+          <input type="text" id="cronInput" placeholder="0 7 * * *">
+          <div class="hint" style="margin-top:7px">例：<span class="mono">0 7 * * *</span> 每天 07:00 · <span class="mono">30 6 * * 1-5</span> 工作日 06:30</div>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:9px">
+          <button class="btn primary" id="saveSched">保存计划</button>
+          <button class="btn" id="runNow">立刻试跑一次</button>
+        </div>
+        <div class="hint" id="schedInfo" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><h3>运行方式</h3><span class="hint">账号是排队跑还是同时跑</span></div>
+        <div class="row">
+          <div>
+            <div><b>1 = 串行</b>　<b>2 = 并发</b></div>
+            <div class="hint" style="margin-top:6px">
+              1｜一个账号跑完再跑下一个，2 个账号耗时翻倍，最省内存
+            </div>
+            <div class="hint">
+              2｜所有账号同时跑；只有 2 个账号时就是两个一起跑、耗时约减半，账号更多时分成 2 组并行
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn sm" data-cl="1">串行 1</button>
+            <button class="btn sm" data-cl="2">并发 2</button>
+            <input type="text" id="clusterInput" placeholder="1–4" style="width:66px">
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="saveClusters">保存</button>
+          <span class="hint" id="clusterMsg"></span>
+        </div>
+        <div class="hint" style="margin-top:10px">
+          并发时每个分片独立开浏览器（移动+桌面），实测单分片峰值约 1.2 GB，N 个分片内存约 <b>N × 1.2 GB</b>；分片之间会随机错峰 1–3 分钟（accountDelay），不是同一秒起跑。
+        </div>
+        <div class="hint" id="memAdvice" style="margin-top:8px;border-top:1px solid var(--line,#e5e5e5);padding-top:8px">
+          <b>本机建议</b>：正在读取本机内存…
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><h3>账号独立任务</h3><span class="hint">每个账号可单独定时 / 单独立即运行</span></div>
+        <table><thead><tr><th>#</th><th>账号</th><th>备注</th><th>独立计划</th><th>Cron</th><th>操作</th></tr></thead>
+        <tbody id="acctSched"></tbody></table>
+        <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="saveAcctSched">保存账号计划</button>
+          <span class="hint" id="acctSchedMsg"></span>
+        </div>
+        <div class="hint" style="margin-top:10px">
+          独立计划与上面的「每日自动运行」互不影响；同时到点时若已有任务在跑，会跳过并记日志（避免两个账号抢同一浏览器会话）。
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-notify">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>推送事件</h3><span class="hint">运行结束时自动发消息，多渠道可同时开</span></div>
+        <div id="evToggles"></div>
+        <div class="row">
+          <div><div>每日汇总时间</div><div class="hint">例如 10:00，需配合上面的“每日汇总”开关</div></div>
+          <input type="text" id="dailyTime" style="width:110px" placeholder="10:00">
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>已配置渠道</h3><button class="btn sm" id="addChBtn">添加渠道</button></div>
+        <div id="chList"></div>
+      </div>
+
+      <div class="card" id="chFormCard" style="display:none">
+        <div class="card-h"><h3 id="chFormTitle">添加渠道</h3></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+          <div><div class="k" style="margin-bottom:6px">类型</div><select id="chType"></select></div>
+          <div><div class="k" style="margin-bottom:6px">名称</div><input type="text" id="chName" placeholder="例如 我的 TG"></div>
+        </div>
+        <div id="chFields" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px"></div>
+        <div class="hint" id="chHint" style="margin-top:10px"></div>
+        <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+          <button class="btn primary" id="chSave">保存</button>
+          <button class="btn" id="chCancel">取消</button>
+          <span class="hint" id="chMsg"></span>
+        </div>
+      </div>
+    </div>
+    <div class="sec" id="sec-proxy">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>添加代理</h3><span class="hint">支持整串粘贴（优先级最高）；SOCKS5 不能带账号密码，HTTP 可带</span></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+          <div><div class="k" style="margin-bottom:6px">名称（可选）</div><input type="text" id="pxName" placeholder="例如 电信长效1"></div>
+          <div style="grid-column:1/-1"><div class="k" style="margin-bottom:6px">代理地址（可整串粘贴，填了就以它为准）</div>
+            <input type="text" id="pxUrl" placeholder="socks5://1.2.3.4:1080 或 http://user:pass@1.2.3.4:8080"></div>
+          <div><div class="k" style="margin-bottom:6px">类型</div>
+            <select id="pxType"><option value="socks5">SOCKS5</option><option value="http">HTTP</option></select></div>
+          <div><div class="k" style="margin-bottom:6px">地址 / IP</div><input type="text" id="pxHost" placeholder="1.2.3.4 或 proxy.example.com"></div>
+          <div><div class="k" style="margin-bottom:6px">端口</div><input type="text" id="pxPort" placeholder="1080"></div>
+          <div><div class="k" style="margin-bottom:6px">用户名（HTTP 才填）</div><input type="text" id="pxUser" placeholder="留空"></div>
+          <div><div class="k" style="margin-bottom:6px">密码</div><input type="password" id="pxPass" placeholder="留空"></div>
+          <div><div class="k" style="margin-bottom:6px">备注</div><input type="text" id="pxNote" placeholder="出口地区 / 到期时间"></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+          <button class="btn" id="pxTestNew">测试连通性</button>
+          <button class="btn primary" id="pxAdd">添加代理</button>
+          <span class="hint" id="pxMsg"></span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>代理列表</h3><span class="hint">删除会自动解除该代理上的账号绑定</span></div>
+        <table><thead><tr><th>名称</th><th>类型</th><th>地址</th><th>认证</th><th>绑定账号</th><th>操作</th></tr></thead>
+        <tbody id="pxTable"></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>账号绑定</h3><span class="hint">保存后会自动重启脚本容器（约 15 秒）</span></div>
+        <table><thead><tr><th>#</th><th>账号</th><th>当前出口</th><th>绑定代理</th><th></th></tr></thead>
+        <tbody id="pxBind"></tbody></table>
+        <div class="hint" style="margin-top:10px">
+          绑定后该账号的浏览器与 HTTP 请求都走这个代理。换 IP 前后的登录可能触发风控，建议固定同一个长效代理长期使用，不要频繁切换。
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" id="sec-rewards">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h">
+          <h3>奖励中心</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="rwAccount" style="padding:6px 8px;border:1px solid #ddd;border-radius:8px"></select>
+            <button class="btn sm" id="rwRefresh">刷新</button>
+            <button class="btn sm primary" id="rwClaim">领取</button>
+          </div>
+        </div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:6px">
+          <div><div class="k">可用积分</div><div class="v" id="rwPoints">—</div></div>
+          <div><div class="k">今日已赚</div><div class="v" id="rwToday">—</div></div>
+          <div><div class="k">可领取</div><div class="v" id="rwClaimable">—</div></div>
+          <div><div class="k">每日打卡</div><div class="v" id="rwDaily">—</div></div>
+          <div><div class="k">邀请好友</div><div class="v" id="rwRefer">—</div></div>
+        </div>
+        <div class="hint" style="margin-top:10px">读到的数留到下次点「刷新」；「领取」后自动再读一次。</div>
+        <div class="hint" id="rwMsg">点「刷新」读取</div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-h"><h3>连胜进度</h3><span class="hint">连续 7 天有额外奖励，12 个印章换 1000 分</span></div>
+        <table><thead><tr><th>任务</th><th>进度</th><th>下一档奖励</th></tr></thead>
+        <tbody id="rwStreaks"><tr><td colspan="3" class="hint">点「刷新」读取</td></tr></tbody></table>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>自动领取</h3><span class="hint">每天定时检查，有可领取就自动点掉</span></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+          <div><div class="k" style="margin-bottom:6px">开关</div>
+            <select id="rwAuto"><option value="1">开启</option><option value="0">关闭</option></select></div>
+          <div><div class="k" style="margin-bottom:6px">时间（cron）</div>
+            <input type="text" id="rwCron" placeholder="10 9 * * *"></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn primary" id="rwSave">保存</button></div>
+        </div>
+        <div class="hint" style="margin-top:10px">
+          每日 09:10 跑（积分任务 07:00 开跑、约 08:10 结束，避开冲突）。月初 1–5 号福利到账时也会自动领。
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="flash" id="flash"></div>
+
+<script>
+let _lastStats = 0, _prevState = null;   // 收益自动刷新的时间戳 / 上次运行状态
+const $ = s => document.querySelector(s);
+const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let STATS = null, RANGE = 7, FILTER = 'all', timer = null, ACCTS = [];
+let NOTES = {};   // 账号备注：{ 本地部分或邮箱: '备注' }
+// 账号有两个来源，可以同时存在：
+//   source=file —— 写在脚本目录的 .env 里，面板可以增删、改密码、绑代理；
+//   source=env  —— 只写在 docker-compose.yml 的 environment 里，环境变量优先且面板改不了，只读展示。
+const ENV_ONLY_TITLE = '这个账号写在 docker-compose.yml 的环境变量里，面板改不了。要改请编辑 compose 后执行 docker compose up -d script；想在面板里改，就把它挪到脚本的 .env 文件里。';
+// 账号文件的路径 / 可用性（后端 accountsFile）；不可用时表单照常显示，提交会把原因返回。
+let ACC_FILE = {ok: true};
+function applyAcctSource() {
+  const note = $('#acctSrcNote'), list = $('#acctSrcNoteList');
+  const msgs = (ACCT_NOTES || []).slice();
+  if (ACC_FILE && ACC_FILE.ok === false) msgs.unshift('账号文件不可用：' + (ACC_FILE.error || ''));
+  if (list) {
+    list.innerHTML = msgs.map(m => `<li>${String(m).replace(/</g, '&lt;')}</li>`).join('');
+    note.style.display = msgs.length ? '' : 'none';
+  }
+  const hint = $('#acctFileHint');
+  if (hint && ACC_FILE && ACC_FILE.path) {
+    hint.textContent = '账号文件：' + ACC_FILE.path + '。保存后会自动重启脚本容器以加载新账号（约 15 秒，任务运行中不可操作）';
+  }
+}
+let ACCT_NOTES = [];
+
+function flash(msg, bad) {
+  const f = $('#flash'); f.textContent = msg;
+  f.style.background = bad ? '#b91c1c' : '#0a0a0a';
+  f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 2600);
+}
+/* 账号 / 代理改动后，脚本容器重载（面板让控制 API 退出 → Docker 自动拉起）的结果：
+   返回 null 表示已通知重载；否则是给用户看的失败原因。此时改动已写入 .env，只是还没生效。 */
+function reloadFailed(rb) {
+  return (rb && rb.code !== 0) ? (rb.err || '脚本容器未能自动重载') : null;
+}
+
+async function api(path, opt = {}) {
+  const r = await fetch('/api' + path, {headers: {'Content-Type': 'application/json'}, ...opt});
+  if (r.status === 401) { $('#login').style.display = 'flex'; throw new Error('unauthorized'); }
+  const t = await r.text();
+  try { return JSON.parse(t); } catch { return {raw: t}; }
+}
+function nf(n) { return (n == null ? '—' : Number(n).toLocaleString('zh-CN')); }
+// 转义后再拼进 innerHTML：运行历史、奖励中心连胜表都用它（顶层函数，各处都能调到）
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDur(ms) {
+  if (!ms || ms < 0) return '—';
+  const m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000);
+  return m ? `${m}分${s}秒` : `${s}秒`;
+}
+
+$('#loginBtn').onclick = doLogin;
+$('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+async function doLogin() {
+  const r = await fetch('/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password: $('#pw').value})});
+  if (r.ok) { $('#login').style.display = 'none'; boot(); } else { $('#loginErr').textContent = '密码错误'; }
+}
+$('#logoutBtn').onclick = async () => { await fetch('/logout', {method: 'POST'}); location.reload(); };
+
+const SEC_LABEL = {dash: '总览', acct: '账号与会话', logs: '运行日志', conf: '任务配置',
+                   rewards: '奖励中心', settings: '设置', sched: '运行计划',
+notify: '推送渠道', proxy: '代理管理', backup: '备份与恢复'};
+const SETTINGS_SUBS = ['sched', 'notify', 'proxy', 'backup'];
+
+function navButtonFor(sec) {
+  return document.querySelector(`nav button[data-sec="${SETTINGS_SUBS.includes(sec) ? 'settings' : sec}"]`);
+}
+
+function showSection(sec) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('on'));
+  const box = $('#sec-' + sec);
+  if (box) box.classList.add('on');
+  const nav = navButtonFor(sec);
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+  if (nav) nav.classList.add('on');
+  $('#pageTitle').textContent = SEC_LABEL[sec] || sec;
+
+  // 从设置进入的子页：顶部放一个返回条（只建一次）
+  if (SETTINGS_SUBS.includes(sec) && box) {
+    if (!box.querySelector('.backbar')) {
+      const bar = document.createElement('div');
+      bar.className = 'backbar';
+      bar.style.cssText = 'margin-bottom:14px';
+      const btn = document.createElement('button');
+      btn.className = 'btn sm';
+      btn.textContent = '← 返回设置';
+      btn.onclick = () => showSection('settings');
+      bar.append(btn);
+      box.prepend(bar);
+    }
+  }
+
+  if (sec === 'logs') loadLogs();
+  if (sec === 'conf') loadConfig();
+  if (sec === 'sched') loadSched();
+  if (sec === 'notify') loadNotify();
+  if (sec === 'acct') loadAccounts();
+  // 奖励中心不自动读：进页面只准备账号下拉框和设置，数据等用户点「刷新」（每次要开浏览器约 25 秒）
+  if (sec === 'rewards') { initRewardAccounts(); loadRewardsConf(); }
+  if (sec === 'proxy') loadProxies();
+  if (sec === 'settings') loadSettingsInfo();
+  if (sec === 'dash') { loadSystem(); loadRuns(); }
+  if (sec === 'backup') loadBackups();
+  if (sec === 'logs') { fillRunAcct(); loadRuns(); }
+}
+
+// ---------------- 系统状态 / 运行历史 / 备份 ----------------
+async function loadSystem() {
+  try {
+    const d = await papi('/panel/system');
+    const c = d.cpu || {}, m = d.mem || {}, k = d.disk || {}, ct = d.container || {};
+    $('#sysCpu').textContent = (c.pct == null ? '负载 ' + (c.load1 ?? '—') : c.pct + '%') + ` / ${c.cores}核`;
+    $('#sysMem').textContent = `${(m.used/1024).toFixed(1)}G / ${(m.total/1024).toFixed(1)}G (${m.percent}%)`;
+    $('#sysDisk').textContent = `${k.used}G / ${k.total}G (${k.percent}%)`;
+    $('#sysTemp').textContent = (d.temp == null ? '—' : d.temp + '°C');
+    $('#sysCont').textContent = (ct.status || '—') + (ct.image ? ' · ' + String(ct.image).replace('ms-rewards:', '') : '');
+    $('#sysUp').textContent = d.uptime || '—';
+    const h = d.host || {};
+    $('#sysHost').textContent = h.name ? `${h.name} · ${h.os || h.kernel || ''}` : '本机';
+    $('#sysAt').textContent = d.at || '';
+  } catch (e) { $('#sysAt').textContent = '读取失败'; }
+}
+setInterval(() => { if ($('#sec-dash').classList.contains('on')) loadSystem(); }, 20000);
+
+// 运行历史状态：API 返回英文，这里只负责显示成中文（接口原始数据不变）
+const RUN_STATUS_ZH = {
+  completed: '正常', complete: '正常', success: '正常', ok: '正常',
+  failed: '失败', error: '错误', cancelled: '已取消', canceled: '已取消',
+  partial: '部分完成', skipped: '已跳过', running: '运行中', pending: '等待中', stopped: '已停止',
+};
+function runStatusZh(r) {
+  const raw = String((r && r.status) || '').toLowerCase();
+  const bad = ['failed', 'error', 'cancelled', 'canceled'].includes(raw)
+    || (r.code != null && ![0, 143].includes(r.code));
+  const text = RUN_STATUS_ZH[raw]
+    || (r.code === 143 ? '已停止' : (bad ? '异常' : '正常'));
+  return {text, bad};
+}
+
+// 账号为什么算失败（与面板同步历史时的判定一致）：账号 success 为 false，或带着错误信息
+function runAccountFailed(a) {
+  return a && (a.success === false || (a.success == null && !!a.error));
+}
+// 状态的说明：哪几个账号失败、原因是什么；没失败时说明退出码。
+// picked：按账号筛选的视图（明细里只有所选账号），说法从"所有账号"换成"所选账号"
+function runStatusTitle(r, picked) {
+  const accs = r.accounts || [];
+  const bad = accs.filter(runAccountFailed);
+  if (bad.length) {
+    return bad.map(a => {
+      const name = String(a.email || '').split('@')[0] || a.email || '账号';
+      const why = a.error ? `：${a.error}` : '（脚本没有给出原因）';
+      return `账号 ${name} 失败${why}`;
+    }).join('\n');
+  }
+  const done = picked ? '所选账号跑完了' : '所有账号都跑完了';
+  if (!accs.length) return r.code === 143 ? '运行被手动停止' : (r.code != null && r.code !== 0 ? `进程退出码 ${r.code}` : '');
+  if (r.code === 143) return `${done}，但运行被手动停止`;
+  if (r.code != null && r.code !== 0) return `${done}，但进程退出码为 ${r.code}`;
+  return picked ? '所选账号正常完成' : '所有账号都正常完成';
+}
+
+// 账号明细里一格：正常时写得分（含手动完成的差额）；失败时也写这次已经拿到的得分，再写原因
+function runAccountDetail(a) {
+  const name = esc(String(a.email).split('@')[0]);
+  const manual = a.manual > 0 ? ` <span class="hint" title="其中 ${a.manual} 分来自手动完成的任务（奖励中心读到）">（含手动 ${a.manual}）</span>` : '';
+  if (runAccountFailed(a)) {
+    // 原因可能很长：列里只放前 80 个字，完整原因放在悬停提示里。
+    // 失败的账号也可能是做了一半才失败：得分照写（脚本没给出得分时不写）
+    const full = a.error ? '：' + a.error : '';
+    const brief = full.length > 80 ? full.slice(0, 80) + '…' : full;
+    const got = a.collected == null ? '' : ' +' + a.collected;
+    const title = '账号失败，本次得分 ' + (a.collected == null ? '未知' : '+' + a.collected) + full;
+    return `<span style="color:#b91c1c" title="${esc(title)}">${name}${got} 失败${esc(brief)}</span>`;
+  }
+  return `${name} ${a.collected == null ? '—' : '+' + a.collected}${manual}`;
+}
+
+async function loadRuns() {
+  try {
+    const sel = document.getElementById('runAcct');
+    const acc = sel ? sel.value : '';
+    const d = await papi('/panel/runs?days=3' + (acc ? '&account=' + encodeURIComponent(acc) : ''));
+    const rows = (d.runs || []).map(r => {
+      const {text, bad} = runStatusZh(r);
+      const label = `<span style="color:${bad ? '#b91c1c' : 'inherit'}" title="${esc(runStatusTitle(r, !!acc))}">${text}</span>`;
+      const dur = r.dur >= 60 ? Math.floor(r.dur / 60) + '分' + (r.dur % 60) + '秒' : (r.dur || 0) + '秒';
+      const det = (r.accounts || []).map(runAccountDetail).join(' · ') || '—';
+      const manualTotal = r.manual > 0 ? ` <span class="hint" title="其中 ${r.manual} 分来自手动完成的任务（奖励中心读到）">（含手动 ${r.manual}）</span>` : '';
+      return `<tr><td>${r.start || '—'}</td><td>${dur}</td><td>${label}</td>
+        <td>${r.collected == null ? '—' : '+' + r.collected}${manualTotal}</td><td class="hint">${det}</td></tr>`;
+    });
+    $('#runTb').innerHTML = rows.join('') || '<tr><td colspan="5" class="hint">最近 3 天没有记录</td></tr>';
+  } catch (e) {}
+}
+
+async function loadBackups() {
+  try {
+    const d = await papi('/panel/backup/list');
+    const rows = (d.backups || []).map(b => `<tr><td class="mono">${b.name}</td><td>${b.size}</td><td>${b.at}</td>
+      <td style="white-space:nowrap"><a class="btn sm" href="/panel/backup/download?name=${encodeURIComponent(b.name)}">下载</a>
+      <button class="btn sm" data-bkrestore="${b.name}">恢复</button></td></tr>`);
+    $('#bkTb').innerHTML = rows.join('') || '<tr><td colspan="4" class="hint">暂无备份</td></tr>';
+    $('#bkTb').querySelectorAll('[data-bkrestore]').forEach(btn => btn.onclick = async () => {
+      if (!confirm('恢复 ' + btn.dataset.bkrestore + ' 会覆盖当前配置，继续？')) return;
+      try {
+        const r = await papi('/panel/backup/restore', {method:'POST', body: JSON.stringify({name: btn.dataset.bkrestore})});
+        $('#bkMsg').textContent = r.note || '已恢复';
+      } catch (e) { $('#bkMsg').textContent = e.message || '恢复失败'; }
+      loadBackups();
+    });
+  } catch (e) {}
+}
+$('#bkCreate').onclick = async () => {
+  $('#bkMsg').textContent = '备份中…';
+  try {
+    const r = await papi('/panel/backup', {method:'POST'});
+    $('#bkMsg').textContent = '已创建 ' + r.name;
+    loadBackups();
+  } catch (e) { $('#bkMsg').textContent = e.message || '备份失败'; }
+};
+
+async function fillRunAcct() {
+  try {
+    const d = await papi('/panel/accounts');
+    const sel = document.getElementById('runAcct');
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">全部账号</option>' +
+      (d.accounts || []).map(a => `<option value="${a.email}">${a.note || a.email}</option>`).join('');
+    if (cur) sel.value = cur;
+  } catch (e) {}
+}
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'runAcct') loadRuns();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-acctlog]');
+  if (!b) return;
+  showSection('logs');
+  const sel = document.getElementById('runAcct');
+  if (sel) { sel.value = b.dataset.acctlog; loadRuns(); }
+});
+
+async function loadSettingsInfo() {
+  try {
+    const v = await papi('/panel/version');
+    $('#setVer').textContent = `v${v.version} · ${v.build}`;
+    $('#setTarget').textContent = v.target || '—';
+    // 真实生效的计划在脚本容器里（/panel/version 的 schedule 取自它的控制 API）
+    const sch = v.schedule || {};
+    $('#setSched').textContent = (sch.on && sch.cron)
+      ? `脚本容器 ${sch.cron}（唯一调度）`
+      : (sch.error ? `读取失败：${sch.error}` : '关闭（仅手动运行）');
+  } catch (e) {}
+  try {
+    const c = await papi('/panel/clusters');
+    $('#setClusters').textContent = `${c.clusters} 并发 · ${c.accounts} 个账号`;
+  } catch (e) {}
+}
+
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => showSection(b.dataset.sec); });
+document.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => showSection(b.dataset.open); });
+
+async function loadStatus() {
+  try {
+    const st = await api('/status');
+    const run = st.run || {}, live = run.live || {};
+    const running = st.state === 'running';
+    if (_prevState === true && !running) { _lastStats = 0; loadStats(); loadAccounts(); loadRuns(); }
+    _prevState = running;
+    // 控制 API 不可达时返回的是 {error}（没有 state），显示「离线」而不是 undefined
+    $('#stateTxt').textContent = running ? '运行中' : (st.state === 'idle' ? '空闲' : (st.state || '离线'));
+    $('#statePill').className = 'pill ' + (running ? 'run' : '');
+    $('#startBtn').disabled = running;
+    $('#stopBtn').disabled = !running;
+    $('#verText').textContent = st.version ? '脚本 v' + st.version : '脚本 —';
+    $('#pageSub').textContent = running
+      ? `开始于 ${new Date(st.startedAt || Date.now()).toLocaleTimeString('zh-CN')} · ${live.currentAccount || '准备中'}`
+      : (st.lastExit ? `上次退出码 ${st.lastExit.code ?? '—'} · ${new Date(st.lastExit.at || Date.now()).toLocaleString('zh-CN')}` : '空闲，等待触发');
+    const startedAt = st.startedAt || run.startedAt;
+    $('#kRun').innerHTML = running ? fmtDur(Date.now() - new Date(startedAt || Date.now()).getTime()) : '空闲';
+    $('#kRunSub').textContent = running ? `${live.currentAccount || '—'} · 已得 ${live.gained ?? 0} 分` : '等待计划或手动触发';
+  } catch (e) {}
+}
+
+async function loadStats() {
+  const r = await fetch(`/panel/stats?days=${Math.max(RANGE, 7)}`);
+  if (r.status === 401) { $('#login').style.display = 'flex'; return; }
+  STATS = await r.json();
+  ACCTS = (STATS.accounts || []).filter(a => a !== 'MAIN');
+  if (FILTER !== 'all' && !ACCTS.includes(FILTER)) FILTER = 'all';
+  renderAcctSeg(); renderKPIs(); renderChart(); renderBars(); renderCompare(); renderRecent();
+}
+
+function renderAcctSeg() {
+  const box = $('#acctSeg'); box.innerHTML = '';
+  const mk = (val, label) => {
+    const b = el('button', FILTER === val ? 'on' : '', label);
+    b.onclick = () => { FILTER = val; renderAcctSeg(); renderKPIs(); renderChart(); renderBars(); renderCompare(); renderRecent(); };
+    return b;
+  };
+  box.append(mk('all', '全部账号'));
+  ACCTS.forEach(a => box.append(mk(a, NOTES[a] || a)));
+}
+
+function dayTotal(d) {
+  if (FILTER === 'all') return d.total;
+  const a = d.accounts[FILTER];
+  return a ? a.total : 0;
+}
+function acctLabel() { return FILTER === 'all' ? '' : ' · ' + FILTER; }
+
+/* 黑白灰阶：按排名给条形不同深浅 */
+const RAMP = ['#0a0a0a', '#27272a', '#3f3f46', '#52525b', '#71717a', '#a1a1aa', '#d4d4d8', '#e4e4e7', '#f4f4f5'];
+
+function renderKPIs() {
+  if (!STATS) return;
+  const days = STATS.days.slice(-RANGE);
+  const today = days[days.length - 1] || {total: 0, accounts: {}};
+  const yest = days[days.length - 2] || {total: 0, accounts: {}};
+  const t = dayTotal(today), y = dayTotal(yest);
+  const sum = days.reduce((a, d) => a + dayTotal(d), 0);
+  const suf = acctLabel();
+
+  $('#kTodayLabel').textContent = '今日收益' + suf;
+  $('#k7Label').textContent = `近 ${days.length} 日合计` + suf;
+  $('#kBalLabel').textContent = '累计余额' + suf;
+
+  $('#kToday').innerHTML = nf(t) + '<small>分</small>';
+  const diff = t - y;
+  $('#kTodayDelta').innerHTML = (diff > 0 ? `<span class="up">▲ +${nf(diff)}</span>`
+      : diff < 0 ? `<span class="down">▼ ${nf(diff)}</span>` : '<span class="flat">— 持平</span>')
+    + ` <span class="flat">昨日 ${nf(y)}</span>`;
+  $('#k7').innerHTML = nf(sum) + '<small>分</small>';
+  const dataDays = days.filter(d => dayTotal(d) > 0 || Object.keys(d.accounts || {}).length).length || days.length;
+  $('#k7Avg').textContent = `日均 ${Math.round(sum / Math.max(1, dataDays))} 分` + (dataDays < days.length ? ` · 按 ${dataDays} 天计` : '');
+
+  const balOf = (d) => {
+    const src = FILTER === 'all' ? d.accounts : {[FILTER]: d.accounts[FILTER]};
+    let s = 0, has = false;
+    Object.values(src).forEach(a => { if (a && a.balance != null) { s += a.balance; has = true; } });
+    return has ? s : null;
+  };
+  let bal = balOf(today);
+  if (bal == null) {
+    for (let i = STATS.days.length - 1; i >= 0; i--) {
+      const v = balOf(STATS.days[i]);
+      if (v != null) { bal = v; break; }
+    }
+  }
+  if (bal == null) bal = 0;
+  $('#kBal').innerHTML = nf(bal) + '<small>分</small>';
+  $('#kBalSub').textContent = FILTER === 'all' ? '两账号合计' : '当前账号';
+
+  const sp = $('#spark7'); sp.innerHTML = '';
+  const last7 = STATS.days.slice(-7);
+  const mx = Math.max(1, ...last7.map(dayTotal));
+  last7.forEach((d, i) => {
+    const b = el('i', i === last7.length - 1 ? 'on' : '');
+    b.style.height = Math.max(3, Math.round(dayTotal(d) / mx * 32)) + 'px';
+    b.title = `${d.date} ${dayTotal(d)} 分`;
+    sp.append(b);
+  });
+}
+
+function smoothPath(pts) {
+  if (pts.length < 2) return pts.length ? `M${pts[0][0]},${pts[0][1]}` : '';
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const t = 0.11;
+    const c1x = p1[0] + (p2[0] - p0[0]) * t, c1y = p1[1] + (p2[1] - p0[1]) * t;
+    const c2x = p2[0] - (p3[0] - p1[0]) * t, c2y = p2[1] - (p3[1] - p1[1]) * t;
+    d += ` C${c1x},${c1y} ${c2x},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+function renderChart() {
+  const svg = $('#chart'); svg.innerHTML = '';
+  if (!STATS) return;
+  const days = STATS.days.slice(-RANGE);
+  $('#chartTitle').textContent = FILTER === 'all' ? '收益趋势 · 全部账号' : `收益趋势 · ${FILTER}`;
+
+  // 没有日志的日期视为“无数据”（不画 0），线在该处断开
+  const vals = days.map(d => (d.total === 0 && !Object.keys(d.accounts || {}).length) ? null : dayTotal(d));
+  const withData = days.filter((d, i) => vals[i] != null);
+  const note = $('#chartNote');
+  if (note) {
+    note.textContent = withData.length
+      ? `数据区间 ${withData[0].date} → ${withData[withData.length - 1].date}（${withData.length} 天有记录${withData.length < days.length ? `，其余 ${days.length - withData.length} 天无日志已留空` : ''}）`
+      : '暂无数据';
+  }
+
+  const W = 760, H = 250, padL = 46, padR = 14, padT = 24, padB = 30;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const known = vals.filter(v => v != null);
+  const maxV = Math.max(10, ...known);
+  const nice = Math.ceil(maxV / 50) * 50 || 50;
+  const x = i => padL + (days.length === 1 ? iw / 2 : (i * iw) / (days.length - 1));
+  const y = v => padT + ih - (v / nice) * ih;
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (n, attrs) => { const e = document.createElementNS(NS, n); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  const defs = mk('defs');
+  const lg = mk('linearGradient', {id: 'g1', x1: '0', y1: '0', x2: '0', y2: '1'});
+  lg.append(mk('stop', {offset: '0%', 'stop-color': '#0a0a0a', 'stop-opacity': '.14'}),
+            mk('stop', {offset: '100%', 'stop-color': '#0a0a0a', 'stop-opacity': '0'}));
+  defs.append(lg); svg.append(defs);
+
+  for (let i = 0; i <= 4; i++) {
+    const v = (nice / 4) * i, yy = y(v);
+    svg.append(mk('line', {x1: padL, y1: yy, x2: W - padR, y2: yy, class: 'grid-line'}));
+    const tx = mk('text', {x: padL - 9, y: yy + 3.5, class: 'axis-txt', 'text-anchor': 'end'});
+    tx.textContent = Math.round(v); svg.append(tx);
+  }
+
+  // 按连续区间分段绘制，缺数据的日期断开
+  const segs = [];
+  let cur = [];
+  vals.forEach((v, i) => {
+    if (v == null) { if (cur.length) { segs.push(cur); cur = []; } }
+    else cur.push([x(i), y(v)]);
+  });
+  if (cur.length) segs.push(cur);
+
+  segs.forEach(seg => {
+    if (seg.length === 1) {
+      svg.append(mk('circle', {cx: seg[0][0], cy: seg[0][1], r: 3, fill: '#0a0a0a'}));
+      return;
+    }
+    const line = smoothPath(seg);
+    svg.append(mk('path', {d: `${line} L${seg[seg.length-1][0]},${padT+ih} L${seg[0][0]},${padT+ih} Z`, fill: 'url(#g1)'}));
+    svg.append(mk('path', {d: line, fill: 'none', stroke: '#0a0a0a', 'stroke-width': '2.2',
+      'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+  });
+
+  days.forEach((d, i) => {
+    const t = mk('text', {x: x(i), y: H - 8, class: 'axis-txt', 'text-anchor': 'middle'});
+    const p = d.date.split('-'); t.textContent = `${+p[1]}/${+p[2]}`; svg.append(t);
+    const v = vals[i];
+    if (v == null) return;
+    const dot = mk('circle', {cx: x(i), cy: y(v), r: 4, class: 'dot'});
+    svg.append(dot);
+    const w = Math.max(26, iw / days.length);
+    const hit = mk('rect', {x: x(i) - w / 2, y: padT, width: w, height: ih, fill: 'transparent'});
+    hit.addEventListener('mouseenter', () => {
+      dot.classList.add('on');
+      const tip = $('#tip');
+      tip.innerHTML = `<b>${v} 分</b><span>${d.date}${FILTER === 'all' ? '' : ' · ' + FILTER}</span>`;
+      tip.style.left = (x(i) / W * 100) + '%';
+      tip.style.top = (y(v) / H * 250) + 'px';
+      tip.classList.add('on');
+    });
+    hit.addEventListener('mouseleave', () => { dot.classList.remove('on'); $('#tip').classList.remove('on'); });
+    svg.append(hit);
+  });
+}
+
+function renderBars() {
+  if (!STATS) return;
+  const days = STATS.days.slice(-RANGE);
+  $('#barsTitle').textContent = `收益构成 · 近 ${days.length} 日` + acctLabel();
+  const agg = {};
+  days.forEach(d => {
+    const tasks = FILTER === 'all' ? d.tasks : ((d.accounts[FILTER] || {}).tasks || {});
+    for (const k in tasks) agg[k] = (agg[k] || 0) + tasks[k];
+  });
+  const cats = STATS.categories.filter(c => agg[c.key] > 0).sort((a, b) => agg[b.key] - agg[a.key]);
+  const total = cats.reduce((a, c) => a + agg[c.key], 0) || 1;
+  const raw = cats.map(c => (agg[c.key] / total) * 100);
+  const pcts = raw.map(v => Math.floor(v));
+  let rest = 100 - pcts.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => ({i, frac: v - Math.floor(v)})).sort((a, b) => b.frac - a.frac)
+     .forEach(o => { if (rest > 0) { pcts[o.i] += 1; rest -= 1; } });
+
+  const box = $('#bars'); box.innerHTML = '';
+  cats.forEach((c, ci) => {
+    const v = agg[c.key], pct = pcts[ci];
+    const row = el('div', 'bar-row'), top = el('div', 'top');
+    top.append(el('span', '', c.label), el('b', '', `${nf(v)} 分 · ${pct === 0 ? '<1' : pct}%`));
+    const track = el('div', 'track'), fill = el('div', 'fill');
+    fill.style.width = Math.max(2, pct) + '%';
+    fill.style.background = RAMP[Math.min(ci, RAMP.length - 1)];
+    track.append(fill); row.append(top, track); box.append(row);
+  });
+  if (!cats.length) box.append(el('div', 'empty', '暂无分项数据'));
+
+  const lg = $('#legend'); if (lg) lg.innerHTML = '';
+}
+
+function acctName(a) { return NOTES[a] || a; }
+
+function renderCompare() {
+  if (!STATS) return;
+  const days = STATS.days.slice(-RANGE);
+  const tb = $('#cmpTable'); tb.innerHTML = '';
+  const today = days[days.length - 1] || {accounts: {}};
+  ACCTS.forEach(a => {
+    const sum = days.reduce((x, d) => x + ((d.accounts[a] || {}).total || 0), 0);
+    const td0 = (today.accounts[a] || {}).total || 0;
+    let bal = (today.accounts[a] || {}).balance;
+    if (bal == null) {
+      const lw = [...STATS.days].reverse().find(d => (d.accounts[a] || {}).balance != null);
+      bal = lw ? lw.accounts[a].balance : null;
+    }
+    const tr = el('tr');
+    if (FILTER === a) { tr.style.background = '#f4f4f5'; tr.style.boxShadow = 'inset 3px 0 0 #0a0a0a'; }
+    tr.append(el('td', 'mono', acctName(a)), el('td', '', nf(sum)), el('td', '', nf(td0)), el('td', 'mono', nf(bal)));
+    const td = el('td'), sp = el('div', 'spark');
+    sp.style.height = '22px'; sp.style.marginTop = '0';
+    const mx = Math.max(1, ...days.map(d => (d.accounts[a] || {}).total || 0));
+    days.forEach(d => {
+      const b = el('i');
+      b.style.height = Math.max(2, Math.round(((d.accounts[a] || {}).total || 0) / mx * 22)) + 'px';
+      sp.append(b);
+    });
+    td.append(sp); tr.append(td); tb.append(tr);
+  });
+  $('#cmpHint').textContent = `近 ${days.length} 日`;
+  const th = $('#cmpRangeTh'); if (th) th.textContent = `近 ${days.length} 日`;
+}
+
+function renderRecent() {
+  if (!STATS) return;
+  const tb = $('#recentTable'); tb.innerHTML = '';
+  const val = d => FILTER === 'all' ? d.total : ((d.accounts[FILTER] || {}).total || 0);
+  [...STATS.days].reverse().filter(d => val(d) > 0).slice(0, 7).forEach(d => {
+    const tr = el('tr');
+    tr.append(el('td', 'mono', d.date), el('td', '', nf(val(d))));
+    const td = el('td');
+    Object.keys(d.accounts).forEach(a => {
+      if (FILTER !== 'all' && a !== FILTER) return;
+      const t = el('span', 'tag', `${acctName(a)} +${d.accounts[a].total}`);
+      t.style.marginRight = '8px'; t.style.fontSize = '11px';
+      td.append(t);
+    });
+    tr.append(td); tb.append(tr);
+  });
+  if (!tb.children.length) {
+    const tr = el('tr'), td = el('td', 'empty', '暂无记录'); td.colSpan = 3; tr.append(td); tb.append(tr);
+  }
+}
+
+// 顶栏「立即运行」的账号下拉：复用账号列表数据，保留当前选择（账号被删时回落到全部）
+function fillRunAccount(list) {
+  const sel = $('#runAccount');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '';
+  const all = el('option', '', '全部账号'); all.value = ''; sel.append(all);
+  (list || []).forEach(a => {
+    const o = el('option', '', (a.note ? a.note + ' · ' : '') + String(a.email).split('@')[0]);
+    o.value = String(a.index);
+    sel.append(o);
+  });
+  sel.value = (list || []).some(a => String(a.index) === prev) ? prev : '';
+}
+
+async function loadAccounts() {
+  let ENV = [];
+  try {
+    const r = await fetch('/panel/accounts');
+    if (r.ok) {
+      const j = await r.json();
+      ENV = j.accounts || []; ACC_FILE = j.accountsFile || {ok: true}; ACCT_NOTES = j.warnings || [];
+    }
+  } catch (e) {}
+  applyAcctSource();
+  const byEmail = {};
+  NOTES = {};
+  ENV.forEach(x => {
+    byEmail[String(x.email).toLowerCase()] = x;
+    const key = String(x.email).split('@')[0];
+    if (x.note) { NOTES[key] = x.note; NOTES[String(x.email).toLowerCase()] = x.note; }
+  });
+  fillRunAccount(ENV);
+  if (STATS) { renderAcctSeg(); renderCompare(); renderRecent(); }
+  if (typeof fillRunAcct === 'function') fillRunAcct();
+
+  // 以「配置里的账号」为主表（后端已并入 balance/today/7d），再用 API 的内存态补连续成功/上次运行；
+  // 反过来用 API 当主表的话，容器一重建累计积分就全变 0。
+  let APIACC = {};
+  try {
+    const d = await api('/accounts');
+    (d.accounts || []).forEach(x => APIACC[String(x.email).toLowerCase()] = x);
+  } catch (e) {}
+  const rows = ENV.length
+    ? ENV.map(e => ({ ...(APIACC[String(e.email).toLowerCase()] || {}), ...e }))
+    : Object.values(APIACC);
+  const tb = $('#acctTable'); tb.innerHTML = '';
+  rows.forEach(a => {
+    const tr = el('tr');
+    const shortName = String(a.email).split('@')[0];
+    let collected = a.balance;
+    if (collected == null) collected = a.totalCollected;
+    if ((collected == null || collected === 0) && STATS) {
+      for (let i = STATS.days.length - 1; i >= 0; i--) {
+        const acc = (STATS.days[i].accounts || {})[shortName];
+        if (acc && acc.balance != null) { collected = acc.balance; break; }
+      }
+    }
+    const balTd = el('td');
+    balTd.innerHTML = nf(collected) + (a.todayPoints ? ` <span class="hint">今日 +${a.todayPoints}</span>` : '');
+    const noteTd = el('td');
+    const ni = document.createElement('input');
+    ni.type = 'text';
+    ni.value = a.note || '';
+    ni.placeholder = '备注';
+    ni.maxLength = 40;
+    ni.style.cssText = 'width:110px';
+    ni.onblur = async () => {
+      try {
+        await papi('/panel/accounts/note', {method: 'POST', body: JSON.stringify({index: a.index, note: ni.value})});
+        NOTES[shortName] = ni.value;
+        flash('备注已保存');
+        if (STATS) renderAcctSeg();
+      } catch (e) { flash('备注保存失败', true); }
+    };
+    noteTd.append(ni);
+
+    tr.append(el('td', '', String(a.index)), el('td', 'mono', a.email), el('td', '', a.geoLocale || '—'),
+      noteTd,
+      balTd,
+      el('td', '', String(a.successStreak ?? 0)),
+      el('td', 'mono', a.lastRunAt ? new Date(a.lastRunAt).toLocaleString('zh-CN') : '—'));
+    const st = el('td'); st.append(el('span', 'tag ' + (a.lastError ? 'r' : 'g'), a.lastError ? '异常' : '正常'));
+    tr.append(st);
+
+    const op = el('td');
+    const envRow = byEmail[String(a.email).toLowerCase()];
+    // 登录助手：脚本登录时需要人工输入的验证步骤，在这里当场完成（写在 compose 环境变量里的账号同样可用）
+    if (a.index || (envRow && envRow.index)) {
+      const lb = el('button', 'btn sm', '登录');
+      lb.dataset.lg = '1';
+      lb.style.marginRight = '8px';
+      lb.onclick = () => openLogin((envRow && envRow.index) || a.index, a.email);
+      op.append(lb);
+    }
+    if (envRow && envRow.source === 'env') {
+      op.append(el('span', 'tag', 'compose 环境变量'));
+      op.append(el('span', 'hint', ' 只读，改动请改 compose'));
+    } else if (envRow) {
+      const b = el('button', 'btn sm danger', '删除账号');
+      b.onclick = async () => {
+        if (!confirm(`删除账号 ${a.email}？\n会自动重启脚本容器（约 15 秒）以加载新账号，并删除该账号的登录会话。`)) return;
+        b.disabled = true; b.textContent = '删除中…';
+        const r = await fetch(`/panel/accounts?index=${envRow.index}`, {method: 'DELETE'});
+        const j = await r.json();
+        if (j.error) { flash(j.error, true); b.disabled = false; b.textContent = '删除账号'; return; }
+        try { await api(`/sessions/${encodeURIComponent(a.email)}`, {method: 'DELETE'}); } catch (e) {}
+        const rf = reloadFailed(j.rebuild);
+        flash(rf ? ('已删除 ' + a.email + '，但脚本容器尚未重载：' + rf)
+                : ('已删除 ' + a.email + '，脚本容器正在重载'), !!rf);
+        loadAccounts(); loadStats();
+      };
+      op.append(b);
+    } else {
+      op.append(el('span', 'hint', '未在配置中'));
+    }
+    tr.append(op);
+    tb.append(tr);
+  });
+  if (!tb.children.length) {
+    const tr = el('tr'), td = el('td', 'empty', '暂无账号'); td.colSpan = 8; tr.append(td); tb.append(tr);
+  }
+
+  const s = await api('/sessions');
+  const sb = $('#sessTable'); sb.innerHTML = '';
+  (s.sessions || []).forEach(x => {
+    const tr = el('tr');
+    tr.append(el('td', 'mono', x.email), el('td', '', x.platform), el('td', '', String(x.cookieCount ?? 0)),
+      el('td', 'mono', x.updatedAt ? new Date(x.updatedAt).toLocaleString('zh-CN') : '—'));
+    const td = el('td'), b = el('button', 'btn sm danger', '删除');
+    b.onclick = async () => {
+      if (!confirm(`删除 ${x.email} 的会话？\n（按账号整删：该号的桌面 + 移动会话都会清除，下次运行需重新登录）`)) return;
+      const r = await api(`/sessions/${encodeURIComponent(x.email)}`, {method: 'DELETE'});
+      flash(r.error ? ('删除失败：' + r.error) : '会话已删除');
+      loadAccounts();
+    };
+    td.append(b); tr.append(td); sb.append(tr);
+  });
+}
+
+$('#addAcctBtn').onclick = async () => {
+  const email = $('#newEmail').value.trim();
+  const pass = $('#newPass').value;
+  const geo = $('#newGeo').value.trim() || 'cn';
+  const totp = $('#newTotp').value.trim();
+  const msg = $('#addAcctMsg'), btn = $('#addAcctBtn');
+  if (!email || !pass) { msg.textContent = '邮箱和密码都要填'; return; }
+  btn.disabled = true; btn.textContent = '添加中…'; msg.textContent = '正在写入配置并重启脚本容器，约 15 秒…';
+  try {
+    const r = await fetch('/panel/accounts', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, password: pass, geoLocale: geo, totp})});
+    const j = await r.json();
+    if (j.error) { msg.textContent = '失败：' + j.error; return; }
+    const rf = reloadFailed(j.rebuild);
+    msg.textContent = rf
+      ? `已添加 ${email}，但尚未生效：${rf}`
+      : `已添加 ${email}，脚本容器正在重载（约 15 秒）。首次运行会自动登录，可能需要人工验证。`;
+    $('#newEmail').value = ''; $('#newPass').value = ''; $('#newTotp').value = '';
+    flash(rf ? '账号已添加，但脚本容器未能自动重载' : '账号已添加', !!rf);
+    loadAccounts(); loadStats();
+  } catch (e) {
+    msg.textContent = '失败：' + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = '添加账号';
+  }
+};
+
+
+/* ===== 日志汉化：只给“看得懂”用，原文保留在 title 里 ===== */
+const LOG_TITLE_ZH = {
+  'SEARCH-BING': '搜索', 'SEARCH-DELAY': '搜索间隔', 'SEARCH-QUERY': '搜索词',
+  'QUERY-QUEUE': '搜索词队列', 'QUERY-CLUSTER': '搜索词分组', 'QUERY-SOURCE': '搜索词来源',
+  'COOKIE-SYNC': '会话同步', 'SEARCH-COOKIE-CAPTURE': '会话 Cookie',
+  'PUNCHCARD-PROGRESS': '积分卡进度', 'ACCOUNT-INFO': '账号信息', 'ACCOUNT-BALANCE': '账号余额',
+  'GET-DASHBOARD-DATA': '面板数据', 'CLOSE-BROWSER': '关闭浏览器', 'PRE-BROWSER-CLOSE': '保存会话',
+  'BROWSER': '浏览器', 'DAILY-SET': '每日任务', 'MORE-PROMOTIONS': '更多活动', 'PUNCH-CARD': '打卡任务',
+  'LOGIN': '登录', 'SESSION': '会话', 'SEARCH': '搜索', 'REWARDS': '奖励', 'API': '接口',
+  // 登录流程
+  'LOGIN-APP': 'App 登录', 'LOGIN-BING': '必应登录', 'LOGIN-CODE': '验证码登录',
+  'LOGIN-ENTER-EMAIL': '输入邮箱', 'LOGIN-ENTER-PASSWORD': '输入密码',
+  'LOGIN-PASSWORDLESS': '无密码登录', 'LOGIN-RECOVERY': '恢复邮箱登录', 'LOGIN-TOTP': '验证器登录',
+  'GET-APP-TOKEN': '获取应用令牌', 'DETECT-STATE': '登录状态检测', 'HANDLE-STATE': '状态处理',
+  // 活动任务
+  'DAILY-CHECK-IN': '每日签到', 'READ-TO-EARN': '读文赚积分', 'APP-PROMOTIONS': '应用推广',
+  'APP-REWARD': '应用任务', 'URL-REWARD': '链接任务', 'CLAIM-REWARD': '领取奖励',
+  'CLAIM-BONUS-POINTS': '领取奖励积分', 'ACTIVATE-SEARCH-PERK': '搜索加成',
+  'ENABLE-STREAK-PROTECTION': '连击保护', 'ACTIVITY': '活动', 'PUNCHCARD': '积分卡',
+  // 搜索与词条
+  'SEARCH-ON-BING': '必应搜索任务', 'SEARCH-ON-BING-SEARCH': '必应搜索循环',
+  'SEARCH-CLOSE-TABS': '关闭标签页', 'SEARCH-RSS': 'RSS 搜索词', 'SEARCH-REPORT': '搜索上报',
+  'SEARCH-CHINA-TRENDS': '国内热搜', 'SEARCH-GOOGLE-TRENDS': 'Google 热搜',
+  'SEARCH-HACKERNEWS': 'Hacker News 话题', 'SEARCH-REDDIT': 'Reddit 话题',
+  'SEARCH-WIKIPEDIA-TRENDING': '维基热词', 'SEARCH-WIKIPEDIA-RANDOM': '维基随机词条',
+  'SEARCH-BING-RELATED': '必应相关搜索', 'SEARCH-BING-SUGGESTIONS': '必应联想词',
+  'SEARCH-LOCAL-QUERY-LIST': '本地搜索词表', 'QUERY-MANAGER': '搜索词管理',
+  // 视觉搜索
+  'VISUAL-SEARCH': '视觉搜索', 'VISUAL-SEARCH-BCID': '视觉搜索标识',
+  'VISUAL-SEARCH-REPORT': '视觉搜索上报',
+  // 浏览器与页面
+  'BOOTSTRAP': '初始化', 'BUILD': '构建版本', 'BROWSER-FINGERPRINT': '浏览器指纹',
+  'BROWSER-SECURITY': '浏览器安全', 'REACT-PARSE': '页面快照解析', 'REWARDS-PAGE': '奖励页面',
+  'GET-NEW-TAB': '新标签页', 'GHOST-CLICK': '辅助点击', 'DISABLE-FIDO': '禁用 FIDO',
+  'DISMISS-ALL-MESSAGES': '关闭弹窗', 'RELOAD-BAD-PAGE': '重载异常页',
+  // 积分与数据
+  'GET-APP-DASHBOARD-DATA': 'App 面板数据', 'GET-APP-EARNABLE-POINTS': 'App 可赚积分',
+  'GET-BROWSER-EARNABLE-POINTS': '浏览器可赚积分', 'GET-CURRENT-POINTS': '当前积分',
+  'GET-REWARD-SESSION': '奖励会话', 'EARN-SNAPSHOT': '积分快照',
+};
+const LOG_FIELD_ZH = {
+  search: '第几次', query: '搜索词', currentBalance: '余额', pointsGained: '本轮得分',
+  remaining: '剩余次数', waitMs: '等待', cookies: 'Cookie 数', level: '等级',
+  progress: '进度', offerId: '任务', pointsProgress: '可用积分', pointsRemaining: '距上限',
+  lifetimeEarn: '累计获得', initialPoints: '开始时余额', candidates: '候选词', related: '相关词',
+  skippedSeen: '跳过重复', received: '获取', queued: '入队', emitted: '已用',
+  language: '语言', country: '地区', source: '来源', cluster: '分组', topic: '主题',
+  session: '会话', warnings: '警告', origin: '来源', previous: '之前', current: '当前',
+  article: '文章', articlesRead: '已读篇数', previousBalance: '之前余额', responseBalance: '响应余额',
+  remainingDays: '剩余天数', message: '说明', state: '状态', reason: '原因', expected: '预计',
+};
+
+function _parseLogMsg(msg) {
+  const parts = String(msg || '').split(' | ');
+  const head = parts.shift() || '';
+  const kv = {}, loose = [];
+  parts.forEach(p => {
+    p = p.trim();
+    if (!p) return;
+    const i = p.indexOf('=');
+    if (i > 0) kv[p.slice(0, i).trim()] = p.slice(i + 1).trim().replace(/^"|"$/g, '');
+    else loose.push(p); // 「80秒」「移动端: 未提供」这类没有 = 的片段也要保留
+  });
+  return { head, kv, loose };
+}
+
+function _flatKv(kv) {
+  return Object.keys(kv).map(k => {
+    let v = kv[k];
+    if (k === 'waitMs' && /^\d+$/.test(v)) v = Math.round(Number(v) / 1000) + ' 秒';
+    else if (v.length > 300) v = v.slice(0, 300) + '…'; // URL/id 要完整可见，只对超长 blob 截断
+    return `${LOG_FIELD_ZH[k] || k}=${v}`;
+  }).join(' · ');
+}
+
+function zhLogMessage(msg) {
+  const { head, kv, loose } = _parseLogMsg(msg);
+  // 特化分支只声明自己用到的字段，其余字段连同无 = 的片段统一补到句尾，保证任何分支都不吞信息
+  const used = new Set();
+  const take = (...ks) => ks.forEach(k => used.add(k));
+  const extra = () => {
+    const rest = {};
+    Object.keys(kv).forEach(k => { if (!used.has(k)) rest[k] = kv[k]; });
+    const bits = loose.slice();
+    const s = _flatKv(rest);
+    if (s) bits.push(s);
+    return bits.length ? `（${bits.join(' · ')}）` : '';
+  };
+  let out, m;
+  if ((m = /^Searching$/.test(head))) {
+    take('search', 'query');
+    out = `开始第 ${kv.search || '?'} 次搜索：${kv.query || ''}`;
+  } else if ((m = /^search (\d+) done/.exec(head))) {
+    take('query');
+    out = `第 ${m[1]} 次搜索完成：${kv.query || ''}`;
+  } else if (/^Waiting before next search/.test(head)) {
+    take('waitMs');
+    out = `等待 ${Math.round(Number(kv.waitMs || 0) / 1000)} 秒后继续搜索`;
+  } else if (/^Search delay checked/.test(head)) {
+    take('waitMs');
+    out = `搜索间隔检查：还需等 ${Math.round(Number(kv.waitMs || 0) / 1000)} 秒`;
+  } else if ((m = /^batch pointsGained=/.test(head)) ||
+             (('pointsGained' in kv) && Number.isFinite(Number(kv.pointsGained)) && Number(kv.pointsGained) > 0)) {
+    take('pointsGained', 'currentBalance', 'remaining');
+    out = `${m ? '' : head + ' · '}本轮 +${kv.pointsGained} 分 · 余额 ${kv.currentBalance || '—'}${kv.remaining ? ' · 还剩 ' + kv.remaining + ' 次' : ''}`;
+  } else if (/^Account balance observed/.test(head)) {
+    take('currentBalance', 'initialPoints');
+    out = `余额 ${kv.currentBalance || '—'}（开始时 ${kv.initialPoints || '—'}）`;
+  } else if (/^Account information observed/.test(head)) {
+    take('level', 'pointsProgress', 'pointsRemaining', 'lifetimeEarn');
+    out = `等级 ${kv.level || '—'} · 可用 ${kv.pointsProgress || '—'} · 距上限 ${kv.pointsRemaining || '—'} · 累计 ${kv.lifetimeEarn || '—'}`;
+  } else if (/^Quest progress/.test(head)) {
+    take('progress', 'offerId');
+    out = `积分卡进度 ${kv.progress || '—'}（${kv.offerId || '—'}）`;
+  } else if (/^Persisted live browser session/.test(head)) {
+    take('cookies');
+    out = `已保存登录会话（Cookie ${kv.cookies || 0} 个）`;
+  } else if (/^Browser context closed/.test(head)) {
+    out = '浏览器已关闭';
+  } else if (/^Saving session/.test(head)) {
+    take('cookies');
+    out = `正在保存会话（Cookie ${kv.cookies || 0} 个）`;
+  } else if (/^Cluster ready/.test(head)) {
+    take('main', 'candidates');
+    out = `搜索词分组就绪：${kv.main || ''}${kv.candidates ? ' · 候选 ' + kv.candidates : ''}`;
+  } else if (/^Cluster activated/.test(head)) {
+    take('main', 'queued');
+    out = `启用搜索词分组：${kv.main || ''} · 入队 ${kv.queued || 0}`;
+  } else if (/^Cluster exhausted/.test(head)) {
+    take('main');
+    out = `搜索词分组已用完：${kv.main || ''}`;
+  } else if (/^Query selected/.test(head)) {
+    take('query');
+    out = `选用搜索词：${kv.query || ''}`;
+  } else if (/^Fetching query source/.test(head)) {
+    take('source');
+    out = `获取搜索词来源：${kv.source || ''}`;
+  } else if (/^Refreshed cookie cache/.test(head)) {
+    take('current');
+    out = `刷新会话 Cookie（${kv.current || '—'} 个）`;
+  } else if ((m = /^Applied (\d+) response cookie/.exec(head))) {
+    out = `同步 ${m[1]} 个响应 Cookie 并写入会话`;
+  } else if (/^User data received/.test(head)) {
+    take('currentBalance');
+    out = `面板数据已更新 · 余额 ${kv.currentBalance || '—'}`;
+  } else {
+    out = head;
+  }
+  return out + extra();
+}
+
+async function loadLogs() {
+  const d = await api('/logs?limit=400');
+  const box = $('#logbox'), list = d.logs || [];
+  if (!list.length) { box.textContent = '暂无日志。发起一次运行后这里会实时滚动。'; return; }
+  box.innerHTML = '';
+  list.forEach(it => {
+    const line = el('div');
+    const rawTs = it.ts || it.time;
+    let t = '';
+    if (rawTs) { const dt = new Date(rawTs); t = isNaN(dt) ? String(rawTs).slice(-8) : dt.toLocaleTimeString('zh-CN'); }
+    const lvl = String(it.level || '').toLowerCase();
+    let cls = 'l-dim';
+    if (/err|fail/.test(lvl)) cls = 'l-err'; else if (/warn/.test(lvl)) cls = 'l-warn'; else if (/success|ok/.test(lvl)) cls = 'l-ok';
+    line.append(el('span', 'l-time', `[${t}] `));
+    if (it.user) {
+      const uname = NOTES[String(it.user).split('@')[0]] || it.user;
+      const plat = ({DESKTOP: '桌面', MOBILE: '移动'})[String(it.platform || '').toUpperCase()] || it.platform || '';
+      line.append(el('span', 'l-dim', `[${uname}${plat ? ' ' + plat : ''}] `));
+    }
+    const zhOn = !$('#zhLog') || $('#zhLog').checked;
+    const zhTitle = LOG_TITLE_ZH[it.title] || it.title;
+    if (it.title) line.append(el('span', 'l-ok', `[${zhTitle || '日志'}] `));
+    const rawMsg = it.message || it.raw || JSON.stringify(it);
+    const shown = zhOn ? zhLogMessage(rawMsg) : rawMsg;
+    const msgEl = el('span', cls, shown);
+    msgEl.title = rawMsg;
+    line.append(msgEl);
+    box.append(line);
+  });
+  if ($('#autoScroll').checked) box.scrollTop = box.scrollHeight;
+}
+if ($('#zhLog')) $('#zhLog').onchange = loadLogs;
+
+const TASK_LABELS = {
+  doDesktopSearch: '桌面搜索',
+  doMobileSearch: '手机搜索',
+  doBonusSearches: '额外搜索（加分任务）',
+  doDailySet: '每日任务集',
+  doMorePromotions: '更多促销活动',
+  doClaimBonusPoints: '领取奖励积分',
+  doPunchCards: '任务卡（打卡）',
+  doAppPromotions: 'App 活动',
+  doDailyCheckIn: '每日签到',
+  doReadToEarn: '阅读赚积分',
+  doActivateSearchPerk: '激活搜索特权',
+  doVisualSearch: '图片搜索',
+};
+const FLAG_LABELS = {
+  headless: '无头模式（不弹窗口）',
+  ensureStreakProtection: '自动保护连胜',
+  autoClaimPunchcardRewards: '自动领取任务卡奖励',
+  skipNonPointTasks: '跳过不给分的任务',
+  continueOnBotWarning: '遇到风控警告继续运行',
+  errorDiagnostics: '错误诊断日志',
+};
+const SEARCH_LABELS = {
+  scrollRandomResults: '随机滚动结果页',
+  clickRandomResults: '随机点击搜索结果',
+  runOnZeroPoints: '0 分也继续跑',
+  parallelSearching: '桌面/手机并行搜索',
+  clusterSearch: '集群搜索',
+  useAccountLocale: '使用账号地区语言',
+};
+async function loadConfig() {
+  const d = await papi('/panel/config');
+  if (d.error) { $('#jsonBox').value = '// ' + d.error; flash('读取配置失败：' + d.error, true); return; }
+  const CFG = d.config || {};
+  $('#jsonBox').value = JSON.stringify(CFG, null, 2);
+
+  const w = CFG.workers || {};
+  const box = $('#taskToggles'); box.innerHTML = '';
+  const keys = Object.keys(TASK_LABELS).filter(k => k in w)
+    .concat(Object.keys(w).filter(k => !(k in TASK_LABELS)));
+  keys.forEach(k => box.append(toggleRow(TASK_LABELS[k] || k, !!w[k], v => { w[k] = v; })));
+  if (!keys.length) box.append(el('div', 'hint', '配置里没有 workers 段'));
+  box.append(saveRow(() => ({workers: w})));
+
+  const st = CFG.searchSettings || {};
+  const sb = $('#searchToggles'); sb.innerHTML = '';
+  Object.keys(st).forEach(k => {
+    if (typeof st[k] !== 'boolean') return;
+    sb.append(toggleRow(SEARCH_LABELS[k] || k, st[k], v => { st[k] = v; }));
+  });
+  const extra = {};
+  Object.keys(FLAG_LABELS).forEach(k => {
+    if (k in CFG) { extra[k] = !!CFG[k]; sb.append(toggleRow(FLAG_LABELS[k], !!CFG[k], v => { CFG[k] = v; extra[k] = v; })); }
+  });
+  sb.append(saveRow(() => ({searchSettings: st, ...extra})));
+}
+function toggleRow(label, val, setter) {
+  const r = el('div', 'row'); r.append(el('span', '', label));
+  const sw = el('div', 'sw' + (val ? ' on' : ''));
+  sw.onclick = () => { const on = !sw.classList.contains('on'); sw.classList.toggle('on', on); setter(on); };
+  r.append(sw); return r;
+}
+function saveRow(getPatch) {
+  const r = el('div', 'row');
+  const b = el('button', 'btn sm primary', '保存');
+  b.onclick = async () => {
+    const res = await papi('/panel/config', {method: 'POST', body: JSON.stringify({patch: getPatch()})});
+    flash(res && res.error ? ('失败：' + res.error) : '已保存，下次运行生效', !!(res && res.error));
+  };
+  r.append(b); return r;
+}
+$('#reloadConf').onclick = loadConfig;
+$('#saveJson').onclick = async () => {
+  let body; try { body = JSON.parse($('#jsonBox').value); } catch (e) { return flash('JSON 格式错误', true); }
+  const res = await papi('/panel/config', {method: 'POST', body: JSON.stringify({patch: body})});
+  flash(res && res.error ? ('失败：' + res.error) : '已保存，下次运行生效', !!(res && res.error));
+  if (!res.error) loadConfig();
+};
+
+let SCHED = {enabled: true, cron: '0 7 * * *'};
+async function loadSched() {
+  SCHED = await (await fetch('/panel/schedule')).json();
+  const _on = (SCHED.cronOn !== undefined) ? !!SCHED.cronOn : !!SCHED.enabled;
+  $('#schedSw').classList.toggle('on', _on);
+  $('#cronInput').value = SCHED.cron || '0 7 * * *';
+  $('#schedInfo').textContent = _on
+    ? '由脚本容器内的 cron 执行；保存后立即生效，不重启容器。'
+    : '已关闭，只能手动运行。';
+  $('#footSched').textContent = (SCHED.cronOn && SCHED.cron)
+    ? `容器 ${SCHED.cron}`
+    : (SCHED.enabled ? SCHED.cron : 'off');
+  renderAcctSched();
+  try {
+    const c = await papi('/panel/clusters');
+    $('#clusterInput').placeholder = `当前 ${c.clusters}（共 ${c.accounts} 个账号）`;
+    $('#clusterMsg').textContent = '';
+    renderMemAdvice(c.clusters, c.accounts);
+  } catch (e) {}
+}
+async function saveClusters(n) {
+  if (!confirm(`切换到「${n === 1 ? '串行' : '并发'}（${n}）」？写入脚本 config.json，下次运行生效（不重启容器）。`)) return;
+  $('#clusterMsg').textContent = '正在写入 config.json…';
+  const r = await papi('/panel/clusters', {method: 'POST', body: JSON.stringify({clusters: n})});
+  if (r.error) { $('#clusterMsg').textContent = '失败：' + r.error; return; }
+  $('#clusterInput').value = '';
+  $('#clusterMsg').textContent = r.clusters === 1 ? '已生效：串行（1）' : `已生效：并发（${r.clusters} 组）`;
+  loadSched();
+}
+$('#saveClusters').onclick = () => {
+  const raw = $('#clusterInput').value.trim();
+  if (!/^\d+$/.test(raw)) { $('#clusterMsg').textContent = '请填 1–4，或直接点上面的「串行 1 / 并发 2」'; return; }
+  const n = Number(raw);
+  if (n < 1 || n > 4) { $('#clusterMsg').textContent = '只能是 1–4'; return; }
+  saveClusters(n);
+};
+document.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => saveClusters(Number(b.dataset.cl)));
+
+
+/* ===== 说明气泡引擎：任何元素命中 TIPS 或带 data-tip 都能显示 ===== */
+const TIPS = [
+  /* —— 侧栏 —— */
+  ['[data-sec="dash"]', '总览：今日 / 近 7 日收益、余额曲线、账号对比与系统状态（CPU、内存、磁盘、温度）'],
+  ['[data-sec="acct"]', '账号与会话：增删账号、写备注、绑定代理、改密码/2FA、当场登录（填验证码）、单账号立即运行与独立定时'],
+  ['[data-sec="logs"]', '运行日志：实时日志（可切中文/原文）+ 最近 3 天运行记录，可按账号筛选'],
+  ['[data-sec="conf"]', '任务配置：直接编辑 config.json，开关每日任务/活动/打卡，改延迟与并发'],
+  ['[data-sec="rewards"]', '奖励中心：查余额与可领取积分，手动或自动领取'],
+  ['[data-sec="settings"]', '设置：运行计划、推送、代理、备份恢复的入口'],
+  ['#footSched', '唯一调度：容器内 cron（面板自身不再定时，避免重复跑）'],
+  ['#logoutBtn', '退出登录：清掉面板 Cookie，下次需要重新输密码'],
+
+  /* —— 顶栏 & 总览 —— */
+  ['#startBtn', '立即运行：按左边下拉的选择跑——「全部账号」跑一遍所有号，选某个账号则只跑它（正在跑时不可点）'],
+  ['#runAccount', '运行账号选择：默认全部；选某个账号后点「立即运行」只跑这一个，不影响其他账号'],
+  ['#stopBtn', '停止：给正在跑的任务发停止信号，已完成的账号积分不受影响'],
+  ['#statePill', '当前运行状态：空闲 / 运行中 / 异常，鼠标移上去可看到进度'],
+  ['#acctSeg button', '按账号查看：只看这个账号的曲线与收益；有备注时显示备注'],
+  ['#rangeChips button', '时间范围：切换近 3 / 7 / 14 / 30 天的统计窗口'],
+  ['#kToday', '今日收益：今天所有账号新赚的积分合计'],
+  ['#k7', '近 7 日收益：最近一周合计，能看出掉分趋势'],
+  ['#kBal', '账户余额：微软账号里当前的总积分'],
+  ['#kRun', '运行概况：最近一次运行的状态与耗时'],
+  ['#sysCpu, #sysMem, #sysDisk, #sysTemp, #sysHost', '本机实时状态：CPU、内存、磁盘、温度与容器情况——全部读当前这台机器，换设备打开会自动变'],
+  ['#cmpTable', '账号对比：每个账号近 7 日合计、今日、余额与走势条形图'],
+  ['#recentTable', '最近运行：最近 3 天每天的合计与各账号得分'],
+
+  /* —— 账号与会话 —— */
+  ['#addAcctBtn', '添加账号：填邮箱、地区、密码（有 2FA 就填密钥），保存后自动重启脚本容器'],
+  ['[data-lg]', '登录：在面板里当场完成脚本登录中需要人工输入的步骤（恢复邮箱、邮件验证码、验证器码）'],
+  ['#lgStart', '开始登录：先登移动端再登桌面端，桌面端带上移动端的会话；已有会话且仍有效时几秒就结束'],
+  ['#lgFresh', '强制重新登录：忽略已有会话从头登一遍；没登完时旧会话会原样放回'],
+  ['#lgCancel', '取消登录：立刻停掉浏览器进程，不保存未完成的登录'],
+  ['#lgInput', '在这里填脚本要的内容后回车；每次提问等 60 秒，超时脚本会再问，最多 5 次'],
+  ['#newEmail', '账号邮箱：微软账号登录名，必须能正常登录 rewards'],
+  ['#newGeo', '地区（geoLocale）：一般填 cn / us，影响搜索语言与任务内容'],
+  ['#newPass', '密码：用于首次登录拿会话；浏览器模式登录后会话会存起来'],
+  ['#newTotp', '2FA 密钥：账号开了双重验证才需要填（Base32 那串）'],
+  ['[data-acctnote]', '账号备注：随便起名（如「主力号」），有备注的地方只显示备注，不显示邮箱'],
+  ['[data-acctrun]', '单账号立即运行：只跑这个账号，不影响其他账号'],
+  ['[data-acctsec]', '改密码 / 2FA：更新该账号的登录凭据，下次运行用新凭据'],
+  ['[data-acctsw]', '独立计划开关：给这个账号单独配 cron，和其他账号分开跑'],
+  ['[data-acctcron]', '独立 cron：留空表示不单独跑，只跟总计划一起执行'],
+  ['#saveAcctSched', '保存独立计划：写入每个账号自己的 cron'],
+  ['#sessTable', '会话状态：每个账号的登录会话是否有效，失效会导致 0 分'],
+
+  /* —— 日志 —— */
+  ['#zhLog', '日志汉化：把脚本英文日志翻成中文；取消勾选看原始英文（悬停可看原文）'],
+  ['#autoScroll', '自动滚动：新日志出现时自动滚到底部（日志本身每 4 秒自动更新）'],
+  ['#runAcct', '运行记录筛选：只看某个账号最近 3 天的成绩，得分、账号明细和状态都只算这个账号'],
+  ['#runTb', '运行记录：日期、合计、各账号得分，来自容器内的 run-history.json'],
+
+  /* —— 任务配置 —— */
+  ['#taskToggles input', '任务开关：每日任务 / 更多活动 / 打卡卡片等，关掉就不跑那一类'],
+  ['#searchToggles input', '搜索设置：是否用地理区域、是否随机滚动结果'],
+  ['#evToggles input', '高级开关：视觉搜索、后台浏览等附加行为'],
+  ['#jsonBox', 'config.json 原文：可直接改，保存前会做 JSON 校验'],
+  ['#saveJson', '保存 JSON：整段配置校验后写入，格式错误会直接拒绝'],
+  ['#reloadConf', '重新载入：放弃未保存的改动，从磁盘重读配置'],
+
+  /* —— 设置 · 运行计划 —— */
+  ['#schedSw', '定时开关：关掉后只能手动运行，计划任务不再自动触发'],
+  ['#cronInput', 'cron 表达式：5 段格式（分 时 日 月 周），例如 0 7 * * * 表示每天 7 点'],
+  ['#saveSched', '保存计划：写入 cron 表达式并立即生效（不动容器，不中断运行）'],
+  ['#runNow', '立刻试跑：不看计划，马上跑一次，用于验证改完配置是否正常'],
+  ['[data-cl="1"]', '串行：一个账号跑完再跑下一个，最省内存，耗时翻倍'],
+  ['[data-cl="2"]', '并发：所有账号同时跑（账号多于 2 时分成 2 组并行），耗时约减半'],
+  ['#clusterInput', '手动指定分片数 1–4；越大越快，内存按 N × 1.2 GB 增长'],
+  ['#saveClusters', '保存并发数：写进脚本 config.json 的 clusters，下次运行生效（不重启容器）'],
+  ['#memAdvice', '按这台机器的真实内存算出最多能开几路、建议填几，换机器会自动重算'],
+
+  /* —— 设置 · 推送 —— */
+  ['#chList', '推送渠道列表：每个渠道可单独开关、单独配置'],
+  ['#addChBtn', '新增渠道：支持 Discord / Telegram / ntfy / Webhook'],
+  ['#chType', '渠道类型：不同渠道字段不一样，选完会自动换表单'],
+  ['#chFields input', '渠道参数：Token、Chat ID、Webhook 地址等；Telegram 可填代理'],
+  ['#chSave', '保存渠道：写入 notify.json，立即生效'],
+
+  /* —— 设置 · 代理 —— */
+  ['#pxAdd', '新增代理：给某个账号单独绑出口 IP（降低风控概率）'],
+  ['#pxTable', '代理列表：绑定后写进账号文件 .env 的 ACCOUNT_N_PROXY_*，按账号序号对应'],
+  ['#pxTestNew', '测试连通性：从本机连一次代理，能通才保存'],
+  ['#pxNote', '代理备注：例如「辽宁移动」「香港机场」'],
+
+  /* —— 设置 · 备份 —— */
+  ['#bkCreate', '新建备份：打包 config / sessions / 面板配置，出问题可回滚'],
+  ['#bkTb', '备份列表：显示时间、大小与内容，可一键恢复或删除'],
+  ['[data-bk-restore]', '恢复：用这份备份覆盖当前配置（.env 有变动时自动重启脚本容器）'],
+
+  /* —— 奖励中心 —— */
+  ['#rwToday', '今日已赚：微软站点显示的当天积分；刷新或领取后自动计入总览，手动完成的任务也能统计到'],
+  ['#rwClaim', '领取今日奖励：把当前可领取的积分立刻领掉，领完自动再读一次（多开一次浏览器）'],
+  ['#rwAuto', '自动领取开关：每天按设定时间自动领，错过会在下次启动时补领'],
+  ['#rwCron', '自动领取时间：默认每天 09:10'],
+  ['#rwSave', '保存领取设置：写入 rewards.json，后台线程按它执行'],
+  ['#rwRefresh', '刷新：在脚本容器里开浏览器重新读一次余额与可领取积分（约 25 秒），读到的数一直显示到下次点刷新'],
+  ['#rwClaimable', '可领取：当前还没领到手的积分，点击「领取」即到账'],
+];
+
+
+const tipbox = document.createElement('div');
+tipbox.id = 'tipbox';
+document.body.appendChild(tipbox);
+let tipTimer = null;
+
+function tipTextFor(el) {
+  if (!el || el === document.body) return '';
+  let node = el;
+  for (let i = 0; i < 4 && node && node !== document.body; i++, node = node.parentElement) {
+    if (node.dataset && node.dataset.tip) return node.dataset.tip;
+    const hit = TIPS.find(([sel]) => { try { return node.matches(sel); } catch (e) { return false; } });
+    if (hit) return hit[1];
+  }
+  return '';
+}
+
+function showTip(text, x, y) {
+  tipbox.textContent = text;
+  tipbox.classList.add('on');
+  const pad = 14;
+  const r = tipbox.getBoundingClientRect();
+  let left = x + 14, top = y + 16;
+  if (left + r.width > innerWidth - pad) left = Math.max(pad, innerWidth - r.width - pad);
+  if (top + r.height > innerHeight - pad) top = Math.max(pad, y - r.height - 12);
+  tipbox.style.left = left + 'px';
+  tipbox.style.top = top + 'px';
+}
+function hideTip() { tipbox.classList.remove('on'); }
+
+document.addEventListener('mouseover', e => {
+  const t = tipTextFor(e.target);
+  if (t) showTip(t, e.clientX, e.clientY); else hideTip();
+});
+document.addEventListener('mouseout', e => { if (tipTextFor(e.target)) hideTip(); });
+document.addEventListener('mousemove', e => {
+  if (tipbox.classList.contains('on')) showTip(tipbox.textContent, e.clientX, e.clientY);
+});
+/* 手机/触屏：点一下显示，再点别处消失 */
+document.addEventListener('click', e => {
+  const t = tipTextFor(e.target);
+  if (!t) { hideTip(); return; }
+  if (tipbox.classList.contains('on') && tipbox.textContent === t && !e.target.dataset._tipOn) {
+    hideTip(); e.target.dataset._tipOn = ''; return;
+  }
+  clearTimeout(tipTimer);
+  e.target.dataset._tipOn = '1';
+  showTip(t, e.clientX, e.clientY);
+  tipTimer = setTimeout(() => { hideTip(); delete e.target.dataset._tipOn; }, 4000);
+}, true);
+document.addEventListener('scroll', hideTip, true);
+
+async function renderMemAdvice(clusters, accounts) {
+  const box = $('#memAdvice');
+  if (!box) return;
+  let sys;
+  try { sys = await (await fetch('/panel/system')).json(); } catch (e) {
+    box.innerHTML = '<b>本机建议</b>：读不到内存数据';
+    return;
+  }
+  const g = mb => (mb / 1024).toFixed(1);
+  const PER = 1228;   // 每个分片峰值（MB，实测约 1.2 GB）
+  const RESERVE = 1536; // 留给青龙/影视等其他容器（MB）
+  const maxSafe = Math.max(1, Math.min(8, Math.floor((sys.mem.avail - RESERVE) / PER)));
+  const rec = Math.min(maxSafe, Math.max(1, accounts || 1));
+  const cores = sys.cpu?.cores || '?';
+  box.innerHTML =
+    `<b>本机建议</b>（这台机器：${g(sys.mem.total)} GB 内存 · 当前可用 ${g(sys.mem.avail)} GB · ${cores} 核 · ${accounts || '?'} 个账号）：<br>` +
+    `· 每路分片峰值约 ${(PER / 1024).toFixed(1)} GB，另留 ${(RESERVE / 1024).toFixed(1)} GB 给其他容器 → 本机当前最多 <b>${maxSafe} 路</b><br>` +
+    `· 建议填 <b>${rec}</b>` + (rec === (accounts || 1) ? '（所有账号同时跑）' : '') +
+    `，预计占用约 <b>${g(rec * PER)} GB</b>，跑完还剩 ${g(sys.mem.avail - rec * PER)} GB 可用<br>` +
+    (maxSafe < (accounts || 1)
+      ? `· 账号比可用内存多：填 ${maxSafe} 就是这台机器能承受的上限，再高会挤压其他容器`
+      : `· 填得比 ${maxSafe} 更高，会挤压青龙/影视等其他容器`);
+}
+
+async function renderAcctSched() {
+  const tb = $('#acctSched');
+  let accs = [];
+  try { accs = (await papi('/panel/accounts')).accounts || []; } catch (e) {}
+  const tasks = SCHED.accounts || {};
+  tb.innerHTML = accs.map(a => {
+    const t = tasks[a.index] || {};
+    const ro = a.source === 'env';
+    return `<tr><td>${a.index}</td><td>${a.email}${ro ? ' <span class="tag">compose 环境变量</span>' : ''}</td>
+      <td><input type="text" data-acctnote="${a.index}" value="${(a.note || '').replace(/"/g,'&quot;')}" placeholder="备注，如 主力号" maxlength="40" style="width:130px"></td>
+      <td><span class="sw ${t.enabled ? 'on' : ''}" data-acctsw="${a.index}" style="display:inline-block"></span></td>
+      <td><input type="text" data-acctcron="${a.index}" value="${t.cron || ''}" placeholder="留空=不独立跑" style="width:150px"></td>
+      <td style="white-space:nowrap"><button class="btn sm" data-acctrun="${a.index}">立即运行</button>
+        <button class="btn sm" data-acctsec="${a.index}" ${ro ? `disabled title="${ENV_ONLY_TITLE}"` : ''}>密码/2FA</button>
+        <button class="btn sm" data-acctlog="${a.email}">运行记录</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="hint">没有账号</td></tr>';
+  tb.querySelectorAll('[data-acctsw]').forEach(sw => sw.onclick = () => {
+    sw.classList.toggle('on');
+  });
+  tb.querySelectorAll('[data-acctnote]').forEach(inp => {
+    const save = async () => {
+      const idx = Number(inp.dataset.acctnote);
+      try {
+        await papi('/panel/accounts/note', {method: 'POST', body: JSON.stringify({index: idx, note: inp.value})});
+        inp.style.borderColor = '#16a34a';
+        setTimeout(() => { inp.style.borderColor = ''; }, 1200);
+      } catch (e) { flash('备注保存失败', true); }
+    };
+    inp.addEventListener('blur', save);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { inp.blur(); } });
+  });
+  tb.querySelectorAll('[data-acctsec]').forEach(b => b.onclick = async () => {
+    const idx = Number(b.dataset.acctsec);
+    const pw = prompt('输入新密码（留空=不改）');
+    if (pw === null) return;
+    const totp = prompt('输入 2FA secret（留空=不改，通常是 base32）');
+    if (totp === null) return;
+    const body = {index: idx};
+    if (pw) body.password = pw;
+    if (totp) body.totp = totp;
+    if (!pw && !totp) return flash('没有改动', true);
+    const r = await papi('/panel/accounts/secret', {method: 'POST', body: JSON.stringify(body)});
+    const rf = reloadFailed(r.rebuild);
+    flash(!r.ok ? ('失败：' + (r.error || ''))
+         : (rf ? `账号 ${idx} 已更新，但脚本容器尚未重载：${rf}` : `账号 ${idx} 已更新，脚本容器正在重载`),
+          !r.ok || !!rf);
+    setTimeout(loadStatus, 2000);
+  });
+  tb.querySelectorAll('[data-acctrun]').forEach(b => b.onclick = async () => {
+    const r = await papi('/panel/run', {method: 'POST', body: JSON.stringify({account: Number(b.dataset.acctrun)})});
+    flash(r.ok ? `已启动账号 ${b.dataset.acctrun}` : ('启动失败：' + (r.error || '')), !r.ok);
+    setTimeout(loadStatus, 1500);
+  });
+}
+$('#saveAcctSched').onclick = async () => {
+  const accounts = {};
+  document.querySelectorAll('[data-acctcron]').forEach(inp => {
+    const idx = inp.dataset.acctcron;
+    const sw = document.querySelector(`[data-acctsw="${idx}"]`);
+    accounts[idx] = {enabled: sw && sw.classList.contains('on'), cron: inp.value.trim()};
+  });
+  const r = await fetch('/panel/schedule', {method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({enabled: SCHED.enabled, cron: $('#cronInput').value.trim(), accounts})});
+  const j = await r.json();
+  $('#acctSchedMsg').textContent = j.error || '账号计划已保存';
+  flash(j.error || '账号计划已保存', !!j.error);
+  loadSched();
+};
+$('#schedSw').onclick = () => { SCHED.enabled = !SCHED.enabled; $('#schedSw').classList.toggle('on', SCHED.enabled); };
+$('#saveSched').onclick = async () => {
+  const r = await fetch('/panel/schedule', {method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({enabled: SCHED.enabled, cron: $('#cronInput').value.trim()})});
+  const j = await r.json();
+  flash(j.error ? j.error : '计划已保存', !!j.error);
+  loadSched();
+};
+$('#runNow').onclick = async () => { await api('/start', {method: 'POST', body: '{}'}); flash('已发起运行'); setTimeout(loadStatus, 1500); };
+
+$('#startBtn').onclick = async () => {
+  const sel = $('#runAccount'), acc = sel && sel.value ? Number(sel.value) : null;
+  // 指定账号走面板 /panel/run（会转成脚本 API 的 accountIndex，只跑这一个）；
+  // 「全部账号」仍走 /api/start，与原来的行为一致。
+  const r = acc
+    ? await papi('/panel/run', {method: 'POST', body: JSON.stringify({account: acc})})
+    : await api('/start', {method: 'POST', body: '{}'});
+  flash(r.error ? ('启动失败：' + r.error)
+        : (acc ? `已启动账号 ${acc}（${sel.options[sel.selectedIndex].text}）` : '已启动全部账号'), !!r.error);
+  setTimeout(loadStatus, 1200);
+};
+$('#stopBtn').onclick = async () => {
+  if (!confirm('确定停止当前运行？')) return;
+  const r = await api('/stop', {method: 'POST', body: '{}'});
+  flash(r.error ? ('停止失败：' + r.error) : '已停止'); setTimeout(loadStatus, 1200);
+};
+
+document.querySelectorAll('#rangeChips .chip').forEach(c => {
+  c.onclick = () => {
+    const d = +c.dataset.days;
+    if (RANGE === d && STATS && STATS.days.length >= d) return;
+    RANGE = d;
+    document.querySelectorAll('#rangeChips .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    loadStats();   // 必须重新拉数据：初始只加载了 7 天，直接重绘会一直是 7 个点
+  };
+});
+
+
+/* ---------- 推送 ---------- */
+let NOTIFY = {events: {}, channels: [], types: {}}, editingId = null;
+
+async function loadNotify() {
+  const r = await fetch('/panel/notify');
+  if (r.status === 401) { $('#login').style.display = 'flex'; return; }
+  NOTIFY = await r.json();
+  renderEvents(); renderChannels(); fillTypes();
+}
+
+function renderEvents() {
+  const ev = NOTIFY.events || {};
+  const box = $('#evToggles'); box.innerHTML = '';
+  const defs = [['on_finish', '运行结束推送', '成功后发送收益摘要'],
+                ['on_error', '失败告警', '退出码非 0 时推送'],
+                ['daily_summary', '每日汇总', '每天固定时间发一次当日收益']];
+  defs.forEach(([k, label, hint]) => {
+    const row = el('div', 'row');
+    const left = el('div');
+    left.append(el('div', '', label), el('div', 'hint', hint));
+    row.append(left);
+    const sw = el('div', 'sw' + (ev[k] ? ' on' : ''));
+    sw.onclick = () => {
+      sw.classList.toggle('on');
+      ev[k] = sw.classList.contains('on');
+      saveNotify();
+    };
+    row.append(sw); box.append(row);
+  });
+  $('#dailyTime').value = ev.daily_time || '10:00';
+}
+
+function fillTypes() {
+  const sel = $('#chType');
+  if (sel.options.length) return;
+  Object.entries(NOTIFY.types || {}).forEach(([k, v]) => {
+    const o = el('option', '', v.label); o.value = k; sel.append(o);
+  });
+  sel.onchange = () => openForm(null);
+}
+
+function renderChannels() {
+  const box = $('#chList'); box.innerHTML = '';
+  const list = NOTIFY.channels || [];
+  if (!list.length) {
+    box.append(el('div', 'empty', '还没有渠道，点右上角“添加渠道”'));
+    return;
+  }
+  list.forEach(ch => {
+    const row = el('div', 'row');
+    const left = el('div');
+    const tname = (NOTIFY.types[ch.type] || {}).label || ch.type;
+    left.append(el('div', '', `${ch.name || tname}  ·  ${tname}`));
+    let desc = ch.type === 'telegram' ? ('chat ' + (ch.config.chat_id || ''))
+      : (ch.config.server || ch.config.topic || ch.config.to || ch.config.url || '');
+    if (!desc || desc === '******') desc = '已配置（密钥不回显）';
+    left.append(el('div', 'hint', desc));
+    row.append(left);
+
+    const right = el('div', '', '');
+    right.style.cssText = 'display:flex;gap:8px;align-items:center';
+
+    const sw = el('div', 'sw' + (ch.enabled ? ' on' : ''));
+    sw.style.marginRight = '4px';
+    sw.onclick = () => { ch.enabled = !ch.enabled; sw.classList.toggle('on', ch.enabled); saveNotify(); };
+    right.append(sw);
+
+    const test = el('button', 'btn sm', '测试');
+    test.onclick = async () => {
+      test.disabled = true; test.textContent = '发送中…';
+      const r = await fetch('/panel/notify/test', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: ch.id})});
+      const j = await r.json();
+      test.disabled = false; test.textContent = '测试';
+      const res = (j.results || [])[0];
+      flash(j.error || (res && res.ok ? '已发送，检查手机' : '发送失败：' + ((res && res.detail) || '未知')), !(res && res.ok));
+    };
+    right.append(test);
+
+    const edit = el('button', 'btn sm', '编辑');
+    edit.onclick = () => openForm(ch);
+    right.append(edit);
+
+    const del = el('button', 'btn sm danger', '删除');
+    del.onclick = () => {
+      if (!confirm('删除渠道 ' + (ch.name || ch.type) + '？')) return;
+      NOTIFY.channels = NOTIFY.channels.filter(x => x.id !== ch.id);
+      saveNotify().then(() => renderChannels());
+    };
+    right.append(del);
+    row.append(right);
+    box.append(row);
+  });
+}
+
+function openForm(ch) {
+  editingId = ch ? ch.id : null;
+  $('#chFormCard').style.display = 'block';
+  $('#chFormTitle').textContent = ch ? '编辑渠道' : '添加渠道';
+  const type = ch ? ch.type : ($('#chType').value || Object.keys(NOTIFY.types)[0]);
+  $('#chType').value = type;
+  $('#chType').disabled = !!ch;
+  $('#chName').value = ch ? (ch.name || '') : '';
+  const meta = NOTIFY.types[type] || {fields: [], hint: ''};
+  $('#chHint').textContent = meta.hint || '';
+  const box = $('#chFields'); box.innerHTML = '';
+  (meta.fields || []).forEach(([key, label, req, defv, secret]) => {
+    const wrap = el('div');
+    wrap.append(el('div', 'k', label + (req ? '' : '（可选）')));
+    wrap.lastChild.style.marginBottom = '6px';
+    const inp = el('input');
+    inp.type = secret ? 'password' : 'text';
+    inp.dataset.key = key;
+    const cur = ch && ch.config ? ch.config[key] : undefined;
+    inp.value = (cur !== undefined && cur !== null) ? cur : (defv || '');
+    inp.placeholder = defv || '';
+    wrap.append(inp);
+    box.append(wrap);
+  });
+  $('#chMsg').textContent = '';
+}
+
+$('#addChBtn').onclick = () => openForm(null);
+$('#chCancel').onclick = () => { $('#chFormCard').style.display = 'none'; $('#chType').disabled = false; };
+$('#chSave').onclick = async () => {
+  const type = $('#chType').value;
+  const name = $('#chName').value.trim();
+  const conf = {};
+  document.querySelectorAll('#chFields input').forEach(i => {
+    const v = i.value.trim();
+    if (v !== '' || !i.placeholder) conf[i.dataset.key] = v;
+  });
+  const ch = {id: editingId || ('ch' + Date.now()), type, name: name || (NOTIFY.types[type] || {}).label, enabled: true, config: conf};
+  if (editingId) {
+    const i = NOTIFY.channels.findIndex(x => x.id === editingId);
+    if (i >= 0) { ch.enabled = NOTIFY.channels[i].enabled; NOTIFY.channels[i] = ch; }
+  } else {
+    NOTIFY.channels.push(ch);
+  }
+  const r = await saveNotify();
+  if (r && r.ok) {
+    $('#chMsg').textContent = '已保存';
+    $('#chFormCard').style.display = 'none';
+    $('#chType').disabled = false;
+    renderChannels();
+  } else {
+    $('#chMsg').textContent = (r && r.error) || '保存失败';
+  }
+};
+
+async function saveNotify() {
+  $('#dailyTime').value && (NOTIFY.events.daily_time = $('#dailyTime').value.trim() || '10:00');
+  const r = await fetch('/panel/notify', {method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(NOTIFY)});
+  const j = await r.json();
+  if (!j.ok) flash(j.error || '保存失败', true);
+  else await loadNotify();
+  return j;
+}
+
+$('#dailyTime').onchange = () => saveNotify();
+
+function boot() {
+  loadStatus(); loadStats(); loadAccounts(); loadSched(); loadSystem();
+  _lastStats = Date.now();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    loadStatus();
+    // 收益/余额只在页面加载时拉过一次 → 跑完不刷新会一直显示旧数据（"第二个号还是 0 分"就是这么来的）
+    if (Date.now() - _lastStats > 60000) { _lastStats = Date.now(); loadStats(); loadAccounts(); }
+    if ($('#sec-logs').classList.contains('on')) loadLogs();
+  }, 4000);
+}
+// ---------- 面板自己的接口（/panel/*）----------
+async function papi(path, opt = {}) {
+  const r = await fetch(path, {headers: {'Content-Type': 'application/json'}, ...opt});
+  if (r.status === 401) { $('#login').style.display = 'flex'; throw new Error('unauthorized'); }
+  const t = await r.text();
+  try { return JSON.parse(t); } catch { return {raw: t}; }
+}
+
+// ---------- 登录助手 ----------
+// 脚本登录时遇到要人输入的步骤（恢复邮箱、邮件验证码、验证器码），在这里当场完成。
+// 密码和验证器密钥由脚本自己在它的容器里读取，不经过面板。
+const LG = { index: null, email: null, timer: null, ends: 0, tick: null, active: false };
+const LG_KIND = {
+  recovery_email: '微软要求验证身份：请输入这个账号的恢复邮箱',
+  email: '微软要发验证码：请输入用来收验证码的完整邮箱地址',
+  code: '请输入邮件里收到的验证码',
+  totp: '请输入验证器 App 上当前的验证码',
+  text: '脚本在等待输入'
+};
+const LG_PLATFORM = { mobile: '移动端', desktop: '桌面端' };
+
+function openLogin(index, email) {
+  LG.index = index; LG.email = email;
+  $('#loginDlg').style.display = 'flex';
+  $('#lgLog').textContent = '';
+  $('#lgAsk').style.display = 'none';
+  $('#lgMsg').textContent = '';
+  $('#lgInput').value = '';
+  lgControls(false);
+  lgState(`#${index} ${email}`, '正在查看登录状态…');
+  lgPoll(true);
+}
+
+function lgControls(active) {
+  LG.active = active;
+  $('#lgStart').disabled = active;
+  $('#lgFresh').disabled = active;
+  $('#lgCancel').disabled = !active;
+}
+
+function lgState(title, text) {
+  $('#lgSub').textContent = title;
+  if (text && !$('#lgLog').textContent) $('#lgLog').textContent = text;
+}
+
+function lgClose() {
+  if (LG.active && !confirm('登录还在进行。\n关闭窗口不会中断它，再点「登录」可以回来继续；要停请点「取消登录」。')) return;
+  clearTimeout(LG.timer); clearInterval(LG.tick);
+  $('#loginDlg').style.display = 'none';
+}
+
+async function lgPoll(first) {
+  clearTimeout(LG.timer);
+  let d;
+  try { d = await papi('/panel/login/status'); }
+  catch (e) { LG.timer = setTimeout(lgPoll, 1500); return; }
+  // 打开窗口时如果已有别的账号在进行中，直接接上去显示，避免重复发起
+  if (d.job && (d.active || !first || d.job.index === LG.index)) lgRender(d);
+  if (d.active) LG.timer = setTimeout(lgPoll, 1200);
+}
+
+function lgRender(d) {
+  const j = d.job;
+  if (!j) return;
+  lgControls(d.active);
+  const ask = $('#lgAsk');
+  if (j.state === 'need_input' && j.prompt) {
+    const p = j.prompt;
+    ask.style.display = 'block';
+    $('#lgQ').textContent = LG_KIND[p.kind] || LG_KIND.text;
+    if (p.kind === 'email' && p.hint) $('#lgQ').textContent += `（提示：${p.hint}）`;
+    const input = $('#lgInput');
+    input.placeholder = (p.kind === 'code' || p.kind === 'totp') ? '6 位数字' : (p.kind === 'text' ? p.question : '邮箱地址');
+    LG.ends = Date.now() + (p.left || 0) * 1000;
+    clearInterval(LG.tick);
+    const count = () => {
+      const left = Math.max(0, Math.round((LG.ends - Date.now()) / 1000));
+      $('#lgLeft').textContent = `还剩 ${left} 秒；超时后脚本会再问一次`;
+    };
+    count();
+    LG.tick = setInterval(count, 250);
+  } else {
+    ask.style.display = 'none';
+    clearInterval(LG.tick);
+  }
+  const stage = j.stage ? `（${LG_PLATFORM[j.stage] || j.stage}）` : '';
+  const done = (j.platforms || []).map(x => LG_PLATFORM[x] || x).join('、');
+  let text = '';
+  if (j.state === 'starting') text = '正在启动浏览器…';
+  else if (j.state === 'working') text = `脚本正在登录${stage}，遇到需要你输入的步骤会在这里提示`;
+  else if (j.state === 'submitting') text = '已提交，脚本正在处理…';
+  else if (j.state === 'success') text = `登录成功：${done || '会话'}已保存，下次运行直接复用。` + (j.warning ? '\n提醒：登录本身是成功的，只是收尾时没取到奖励页的数据，不影响已保存的会话；脚本下次运行会自己再取一次。' : '');
+  else if (j.state === 'failed') text = `登录失败：${j.error || '未知错误'}`;
+  else if (j.state === 'cancelled') text = '已取消，原有会话不受影响。';
+  const logs = (j.logs || []).filter(l => l.level !== 'debug').map(l => `[${l.t}] ${l.msg}`);
+  if (j.state === 'failed' && (j.tail || []).length) logs.push('--- 驱动原始输出 ---', ...(j.tail || []));
+  if (text) logs.push(text);
+  const box = $('#lgLog');
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.textContent = logs.join('\n');
+  if (stick) box.scrollTop = box.scrollHeight;
+  if (!d.active) {
+    clearInterval(LG.tick);
+    if (j.state === 'success') loadAccounts();
+  }
+}
+
+async function lgSend() {
+  const value = $('#lgInput').value.trim();
+  if (!value) return flash('先输入内容', true);
+  const r = await papi('/panel/login/answer', {method: 'POST', body: JSON.stringify({value})});
+  if (r.error) { $('#lgMsg').textContent = r.error.includes('没有等待') ? '这个提问已经超时，等脚本再问一次' : r.error; return; }
+  $('#lgMsg').textContent = '';
+  $('#lgInput').value = '';
+  $('#lgAsk').style.display = 'none';
+}
+
+$('#lgStart').onclick = async () => {
+  $('#lgLog').textContent = '';
+  $('#lgMsg').textContent = '';
+  lgControls(true);
+  lgState(`#${LG.index} ${LG.email}`, '正在启动浏览器…');
+  const r = await papi('/panel/login/start', {method: 'POST', body: JSON.stringify({index: LG.index, fresh: $('#lgFresh').checked})});
+  if (r.error) { $('#lgMsg').textContent = r.error; lgControls(false); return; }
+  lgPoll();
+};
+$('#lgSend').onclick = lgSend;
+$('#lgInput').addEventListener('keydown', e => { if (e.key === 'Enter') lgSend(); });
+$('#lgCancel').onclick = async () => {
+  const r = await papi('/panel/login/cancel', {method: 'POST', body: '{}'});
+  if (r.error) $('#lgMsg').textContent = r.error;
+  lgPoll();
+};
+$('#lgClose').onclick = lgClose;
+
+// ---------- 代理管理 ----------
+let pxData = {proxies: [], accounts: [], bindings: {}};
+async function loadProxies() {
+  try {
+    const d = await papi('/panel/proxies');
+    pxData = d;
+    const binds = d.bindings || {};
+    // 代理表
+    $('#pxTable').innerHTML = (d.proxies || []).map(p => {
+      const owners = (d.accounts || []).filter(a => binds[String(a.index)] === p.id)
+        .map(a => '#' + a.index).join(',') || '—';
+      const auth = p.type === 'socks5' ? 'IP 白名单' : (p.username ? '账号密码' : '无');
+      return `<tr><td>${p.name}</td><td>${p.type.toUpperCase()}</td>
+        <td>${p.host}:${p.port}</td><td>${auth}</td><td>${owners}</td>
+        <td style="white-space:nowrap"><button class="btn sm" data-pxtest="${p.id}">测试</button>
+        <button class="btn sm danger" data-pxdel="${p.id}">删除</button></td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="hint">还没有代理，先在上面添加</td></tr>';
+    // 绑定表
+    $('#pxBind').innerHTML = (d.accounts || []).map(a => {
+      const bound = binds[String(a.index)];
+      const opts = ['<option value="none">不使用代理</option>'].concat(
+        (d.proxies || []).map(p => `<option value="${p.id}" ${bound === p.id ? 'selected' : ''}>${p.name}（${p.type}）</option>`));
+      const cur = a.proxy ? `${a.proxy.type}://${a.proxy.host}:${a.proxy.port}` : '直连（本机 IP）';
+      const ro = a.source === 'env';
+      return `<tr><td>${a.index}</td><td>${a.email}${ro ? ' <span class="tag">compose 环境变量</span>' : ''}</td><td>${cur}</td>
+        <td><select data-bind="${a.index}" ${ro ? `disabled title="${ENV_ONLY_TITLE}"` : ''} style="padding:6px 8px;border:1px solid #ddd;border-radius:8px;min-width:170px">${opts.join('')}</select></td>
+        <td><button class="btn sm primary" data-pxsave="${a.index}" ${ro ? `disabled title="${ENV_ONLY_TITLE}"` : ''}>保存并重载</button></td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="hint">没有账号</td></tr>';
+    document.querySelectorAll('[data-pxtest]').forEach(b => b.onclick = async () => {
+      $('#pxMsg').textContent = '测试中…';
+      const r = await papi('/panel/proxies/test', {method: 'POST', body: JSON.stringify({id: b.dataset.pxtest})});
+      $('#pxMsg').textContent = r.ok ? `连通 OK（HTTP ${r.httpCode}，${r.detail.split(' ')[1] || ''}s）` : `不通：${r.httpCode || ''} ${r.detail || ''}`;
+    });
+    document.querySelectorAll('[data-pxdel]').forEach(b => b.onclick = async () => {
+      if (!confirm('删除这个代理？绑定它的账号会同时解绑，并自动重启脚本容器。')) return;
+      const r = await papi('/panel/proxies/delete', {method: 'POST', body: JSON.stringify({id: b.dataset.pxdel})});
+      const rf = r.error ? null : reloadFailed(r.rebuild);
+      $('#pxMsg').textContent = r.error ? ('删除失败：' + r.error)
+        : (rf ? ('已删除，但脚本容器尚未重载：' + rf) : '已删除，脚本容器正在重载');
+      loadProxies();
+    });
+    document.querySelectorAll('[data-pxsave]').forEach(b => b.onclick = async () => {
+      const idx = b.dataset.pxsave;
+      const sel = document.querySelector(`[data-bind="${idx}"]`);
+      if (!confirm(`把账号 #${idx} 的出口改成「${sel.options[sel.selectedIndex].textContent}」？会自动重启脚本容器。`)) return;
+      $('#pxMsg').textContent = '正在写入并重启脚本容器…';
+      const r = await papi('/panel/accounts/proxy', {method: 'POST', body: JSON.stringify({account: Number(idx), proxyId: sel.value})});
+      const rf = r.error ? null : reloadFailed(r.rebuild);
+      $('#pxMsg').textContent = r.error ? ('失败：' + r.error)
+        : (rf ? `已绑定：账号 #${idx} → ${r.proxy ? r.proxy.name : '直连'}，但脚本容器尚未重载：${rf}`
+             : `已绑定：账号 #${idx} → ${r.proxy ? r.proxy.name : '直连'}，脚本容器正在重载`);
+      loadProxies();
+    });
+  } catch (e) { $('#pxMsg').textContent = '读取失败：' + e.message; }
+}
+function pxForm() {
+  return {name: $('#pxName').value.trim(), url: $('#pxUrl').value.trim(),
+          type: $('#pxType').value, host: $('#pxHost').value.trim(),
+          port: $('#pxPort').value.trim(), username: $('#pxUser').value.trim(),
+          password: $('#pxPass').value, note: $('#pxNote').value.trim()};
+}
+$('#pxTestNew').onclick = async () => {
+  const f = pxForm();
+  if (!f.url && (!f.host || !f.port)) { $('#pxMsg').textContent = '填整串地址，或填地址+端口'; return; }
+  $('#pxMsg').textContent = '测试中…（最长 18 秒）';
+  const r = await papi('/panel/proxies/test', {method: 'POST', body: JSON.stringify(f)});
+  $('#pxMsg').textContent = r.ok ? `连通 OK（HTTP ${r.httpCode}）` : `不通：${r.httpCode || ''} ${r.detail || ''}`;
+};
+$('#pxAdd').onclick = async () => {
+  const f = pxForm();
+  if (!f.url && (!f.host || !f.port)) { $('#pxMsg').textContent = '填整串地址，或填地址+端口'; return; }
+  $('#pxMsg').textContent = '添加中…';
+  const r = await papi('/panel/proxies', {method: 'POST', body: JSON.stringify(f)});
+  if (r.error) { $('#pxMsg').textContent = '添加失败：' + r.error; return; }
+  ['pxName','pxUrl','pxHost','pxPort','pxUser','pxPass','pxNote'].forEach(id => $('#' + id).value = '');
+  $('#pxMsg').textContent = '已添加' + (r.test ? (r.test.ok ? '，连通正常' : '，但测试不通') : '');
+  loadProxies();
+};
+
+// ---------- 奖励中心 ----------
+// 只在点「刷新」时读取：每次都要在脚本容器里开浏览器（约 25 秒），所以进入页面、切换账号
+// 都不自动读。读到的结果按账号留在屏幕上（刷新页面也还在），直到下次点「刷新」才更新。
+// 「领取」完成后会再读一次（多开一次浏览器），让屏幕上是领完之后的数。
+let rwBusy = false;            // 正在读取/领取：按钮和账号下拉框锁住，避免重复开浏览器
+const RW_STORE = 'rwResults'; // localStorage：账号 -> {at: 读取时刻, data: 读到的数}
+let rwMem = {};
+try { rwMem = JSON.parse(localStorage.getItem(RW_STORE) || '{}') || {}; } catch (e) { rwMem = {}; }
+function rwControls(busy) {
+  rwBusy = busy;
+  ['#rwRefresh', '#rwClaim', '#rwAccount'].forEach(id => { $(id).disabled = busy; });
+}
+function resetRewards() {
+  ['#rwPoints', '#rwToday', '#rwClaimable', '#rwDaily', '#rwRefer'].forEach(id => { $(id).textContent = '—'; });
+  $('#rwStreaks').innerHTML = '<tr><td colspan="3" class="hint">点「刷新」读取</td></tr>';
+  $('#rwMsg').textContent = '点「刷新」读取（约 25 秒）';
+}
+function rwNote(d) { return d.claimable > 0 ? '有可领取，点「领取」' : '暂无可领取'; }
+// 领取结果的说明：领到几项、积分涨了多少；一项都没领到而页面仍有可领取时，带上脚本回传的排查信息
+function rwClaimNote(d) {
+  const n = (d.claimed || []).length;
+  let s = !n ? (d.claimable > 0 ? '没领到，页面仍有可领取' : '没有可领取项')
+    : n === 1 && d.claimed[0] === '可领取积分' ? '已领取' : `点掉 ${n} 个`;
+  if (n && d.claimGained > 0) s += `（积分 +${nf(d.claimGained)}）`;
+  if (n || !(d.claimable > 0)) return s;
+  const info = (d.claimInfo || []).filter(Boolean).map(x => String(x).slice(0, 120)).join('；').slice(0, 400);
+  return info ? `${s}（${info}）` : s;
+}
+// 把账号最近一次读到的数放到屏幕上。state：null = 之前留下的；'fresh' = 刚读回来；'synced' = 刚读回来且已计入总览
+function rwShow(acc, state) {
+  const m = rwMem[acc];
+  if (!m) { resetRewards(); return; }
+  renderRewards(m.data);
+  const at = new Date(m.at);
+  $('#rwMsg').textContent = !state
+    ? `更新于 ${at.toLocaleString('zh-CN', {hour12: false})} · ${rwNote(m.data)} · 点「刷新」读取最新`
+    : `已更新 · ${at.toLocaleTimeString('zh-CN')} · ${rwNote(m.data)}` + (state === 'synced' ? ' · 今日已赚已计入总览' : '');
+}
+// 读取成功才记下来、才更新屏幕；失败时屏幕上留着上一次读到的数，只提示原因
+function rwApply(acc, d, synced) {
+  if (!d.ok) {
+    $('#rwMsg').textContent = '读取失败：' + ((d.errors || []).filter(Boolean)[0] || '未知错误');
+    return false;
+  }
+  rwMem[acc] = {at: Date.now(), data: d};
+  try { localStorage.setItem(RW_STORE, JSON.stringify(rwMem)); } catch (e) {}
+  // 下拉框读取期间是锁住的；万一账号还是变了，结果仍记在它所属的账号名下，只是不往屏幕上放
+  if (($('#rwAccount').value || '1') === acc) rwShow(acc, synced ? 'synced' : 'fresh');
+  return true;
+}
+function renderRewards(d) {
+  $('#rwPoints').textContent = d.points == null ? '—' : nf(d.points);
+  $('#rwToday').textContent = d.todayPoints == null ? '—' : '+' + nf(d.todayPoints);
+  $('#rwClaimable').textContent = d.claimable == null ? '—' : nf(d.claimable);
+  $('#rwDaily').textContent = d.dailyStreak == null ? '—' : d.dailyStreak + ' 天';
+  $('#rwRefer').textContent = d.refer && d.refer.invites != null
+    ? `${d.refer.invites} 人 · ${nf(d.refer.earned || 0)} 分` : '—';
+  $('#rwStreaks').innerHTML = (d.streaks || []).map(s => {
+    const pct = Math.round((s.days || 0) / (s.total || 7) * 100);
+    return `<tr><td>${esc(s.name)}</td><td><div style="display:flex;align-items:center;gap:8px">
+      <div style="flex:1;max-width:160px;height:6px;background:#eee;border-radius:4px;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:#0a0a0a"></div></div>
+      <span>${s.days ?? '—'}/${s.total || 7}</span></div></td>
+      <td>${s.nextReward ? '+' + s.nextReward : '—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="hint">没有读到连胜数据</td></tr>';
+}
+async function initRewardAccounts() {
+  const sel = $('#rwAccount');
+  if (sel.options.length) return;
+  try {
+    const r = await api('/accounts');
+    (r.accounts || []).forEach(a => {
+      const o = document.createElement('option');
+      o.value = a.index;
+      o.textContent = `#${a.index} ${a.email}`;
+      sel.append(o);
+    });
+  } catch (e) {}
+  // 下拉框就绪后把该账号上一次读到的数放回屏幕（不读）
+  rwShow(sel.value || '1', null);
+}
+async function readRewards(acc) {
+  const r = await papi('/panel/rewards?account=' + encodeURIComponent(acc));
+  return {d: r.data || {}, synced: !!r.synced};
+}
+async function loadRewards() {
+  if (rwBusy) return;
+  const acc = $('#rwAccount').value || '1';
+  rwControls(true);
+  $('#rwMsg').textContent = '读取中…（约 25 秒）';
+  let synced = false;
+  try {
+    // 下拉框读取期间是锁住的；万一账号还是变了，rwApply 会把结果记在它所属的账号名下，只是不往屏幕上放
+    const r = await readRewards(acc);
+    synced = r.synced;
+    rwApply(acc, r.d, synced);
+  } catch (e) { $('#rwMsg').textContent = '读取失败：' + e.message; }
+  finally { rwControls(false); }
+  if (synced) { loadStats(); loadAccounts(); }
+}
+async function loadRewardsConf() {
+  try {
+    const c = await papi('/panel/rewards/config');
+    $('#rwAuto').value = c.autoClaim ? '1' : '0';
+    $('#rwCron').value = c.cron || '10 9 * * *';
+  } catch (e) {}
+}
+$('#rwRefresh').onclick = loadRewards;
+// 切换账号：换成该账号上一次读到的数，没有就读「点刷新」；不自动读
+$('#rwAccount').onchange = () => rwShow($('#rwAccount').value || '1', null);
+$('#rwClaim').onclick = async () => {
+  const acc = $('#rwAccount').value || '1';
+  if (!confirm('立即领取 rewards.bing.com 上的可领取积分？约 1 分钟，领完会再读一次。')) return;
+  if (rwBusy) return;
+  rwControls(true);
+  $('#rwMsg').textContent = '正在领取…（约 1 分钟）';
+  let claimed = '', claimData = null, claimSynced = false, synced = false;
+  try {
+    try {
+      const r = await papi('/panel/rewards/claim', {method: 'POST', body: JSON.stringify({account: Number(acc)})});
+      const d = r.data || {};
+      claimSynced = synced = !!r.synced;
+      if (d.ok) {
+        claimData = d;
+        claimed = rwClaimNote(d);
+      } else {
+        $('#rwMsg').textContent = '领取失败：' + ((d.errors || [])[0] || '未知');
+      }
+    } catch (e) { $('#rwMsg').textContent = '领取失败：' + e.message; }
+    // 领完再读一次：领取那一次读到的是领之前的数，这里多开一次浏览器换成领之后的
+    if (claimData) {
+      $('#rwMsg').textContent = `领取完成：${claimed}，正在重新读取…（再开一次浏览器，约 25 秒）`;
+      try {
+        const r = await readRewards(acc);
+        synced = synced || r.synced;
+        if (rwApply(acc, r.d, synced)) $('#rwMsg').textContent = `领取完成：${claimed} · ` + $('#rwMsg').textContent;
+      } catch (e) {
+        // 重新读取没成功：先把领取那一次读到的数放上去，再说明原因
+        rwApply(acc, claimData, claimSynced);
+        $('#rwMsg').textContent = `领取完成：${claimed}，但重新读取失败：` + e.message;
+      }
+    }
+  } finally { rwControls(false); }
+  if (synced) { loadStats(); loadAccounts(); }
+};
+$('#rwSave').onclick = async () => {
+  const r = await papi('/panel/rewards/config', {method: 'POST', body: JSON.stringify({
+    autoClaim: $('#rwAuto').value === '1', cron: $('#rwCron').value.trim()})});
+  $('#rwMsg').textContent = r.error ? ('保存失败：' + r.error) : '已保存自动领取设置';
+};
+
+(async () => {
+  try {
+    const r = await fetch('/api/status');
+if (r.status === 200) { $('#login').style.display = 'none'; boot(); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

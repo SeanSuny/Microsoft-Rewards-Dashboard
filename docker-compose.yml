@@ -1,0 +1,78 @@
+services:
+  microsoft-rewards-script:
+    image: microsoft-rewards-script:latest
+    container_name: microsoft-rewards-script
+    restart: unless-stopped
+
+    volumes:
+      - ./Microsoft-Rewards-Script/config:/usr/src/microsoft-rewards-script/config
+      - ./Microsoft-Rewards-Script/sessions:/usr/src/microsoft-rewards-script/sessions
+      - ./Microsoft-Rewards-Script/.env:/usr/src/microsoft-rewards-script/.env:ro
+
+    env_file:
+      - path: .env
+    environment:
+      # ── Scheduler ──────────────────────────────────────
+      TZ: 'America/Toronto'
+      NODE_ENV: 'production'
+      CRON_SCHEDULE: '0 7,19 * * *'
+      RUN_ON_START: 'true'
+      SKIP_RANDOM_SLEEP: 'false'
+      #MIN_SLEEP_MINUTES: "5"
+      #MAX_SLEEP_MINUTES: "50"
+      #STUCK_PROCESS_TIMEOUT_HOURS: "8"
+
+      # ── API mode ──────────────────────────────────────
+      # Set API_MODE=true to run the API server for additional control options
+      API_MODE: 'true'
+      API_TOKEN: '${API_TOKEN}'             # required for API mode, see example.env
+      API_ALLOW_SCHEDULE_WRITE: 'true'
+      #API_ALLOW_ENV_OVERRIDES: 'true'
+      #API_ALLOW_CONFIG_REVEAL: 'true'
+      #API_ALLOW_CONFIG_WRITE: 'true'
+      
+      #  ── Configuration ──────────────────────────────────────
+      # Uncomment to override defaults, a full list of configuration options are in the README.
+      #CONFIG_CLUSTERS: '1'
+      #... add additional configuration overrides as needed
+
+    ports:
+      - '3010:3010'
+    
+    healthcheck:
+        test: ['CMD-SHELL', 'pgrep -x node >/dev/null 2>&1 || pgrep -x cron >/dev/null 2>&1']
+        interval: 60s
+        timeout: 5s
+        retries: 3
+        start_period: 30s
+
+    security_opt:
+      - no-new-privileges:true
+
+  rewards-dashboard:
+    image: microsoft-rewards-dashboard
+    container_name: microsoft-rewards-dashboard
+    restart: unless-stopped
+
+    environment:
+        TZ: Asia/Shanghai
+        PANEL_PORT: '5310'
+        PANEL_IN_CONTAINER: '1'
+        # 脚本容器的控制 API（compose 内网按服务名解析）
+        API_BASE: http://microsoft-rewards-script:3010
+        API_TOKEN: ${API_TOKEN}
+        PANEL_PASSWORD: ${PANEL_PASSWORD:-admin}
+        # 脚本容器名称
+        SCRIPT_CONTAINER: microsoft-rewards-script
+    ports:
+        - '5310:5310'
+    volumes:
+        - panel-data:/opt/data
+        # 脚本项目目录整个挂进来（可写）：面板要读写里面的 .env（账号）、config/config.json（任务配置），
+        # 只读 sessions/sessions.db（奖励中心导出 cookie 用）。
+        - ./Microsoft-Rewards-Script:/script
+        # 可选：「奖励中心」要进脚本容器里跑浏览器，需要挂 docker.sock。不挂则该页明确提示不可用。
+        - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+    panel-data:
