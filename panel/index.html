@@ -712,8 +712,15 @@ function fmtDur(ms) {
 $('#loginBtn').onclick = doLogin;
 $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 async function doLogin() {
-  const r = await fetch('/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password: $('#pw').value})});
-  if (r.ok) { $('#login').style.display = 'none'; boot(); } else { $('#loginErr').textContent = '密码错误'; }
+  let r;
+  try {
+    r = await fetch('/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password: $('#pw').value})});
+  } catch (e) { $('#loginErr').textContent = '连不上面板：' + e.message; return; }
+  if (r.ok) { $('#login').style.display = 'none'; boot(); return; }
+  // 服务端给了原因就原样显示：连错太多次被暂时锁定、其它故障，不能一律说"密码错误"
+  let why = '';
+  try { why = (await r.json()).error || ''; } catch (e) {}
+  $('#loginErr').textContent = why || (r.status === 401 ? '密码错误' : `登录失败（HTTP ${r.status}）`);
 }
 $('#logoutBtn').onclick = async () => { await fetch('/logout', {method: 'POST'}); location.reload(); };
 
@@ -788,7 +795,10 @@ const RUN_STATUS_ZH = {
   failed: '失败', error: '错误', cancelled: '已取消', canceled: '已取消',
   partial: '部分完成', skipped: '已跳过', running: '运行中', pending: '等待中', stopped: '已停止',
 };
+// 进程被信号结束：SIGKILL 是强制结束（多半是超过了脚本的等待时限，默认 8 小时），不是正常完成
+const RUN_SIGNAL_ZH = {SIGKILL: '被强制结束', SIGTERM: '已停止'};
 function runStatusZh(r) {
+  if (r && r.signal && RUN_SIGNAL_ZH[r.signal]) return {text: RUN_SIGNAL_ZH[r.signal], bad: r.signal === 'SIGKILL'};
   const raw = String((r && r.status) || '').toLowerCase();
   const bad = ['failed', 'error', 'cancelled', 'canceled'].includes(raw)
     || (r.code != null && ![0, 143].includes(r.code));
@@ -801,6 +811,10 @@ function runStatusZh(r) {
 function runAccountFailed(a) {
   return a && (a.success === false || (a.success == null && !!a.error));
 }
+// 没跑到「账户完成」就结束了（整轮运行被强制结束）：脚本既没说成功也没报错。得分是按运行日志算的
+function runAccountUnfinished(a) {
+  return !!(a && a.unfinished === true && !runAccountFailed(a));
+}
 // 状态的说明：哪几个账号失败、原因是什么；没失败时说明退出码。
 // picked：按账号筛选的视图（明细里只有所选账号），说法从"所有账号"换成"所选账号"
 function runStatusTitle(r, picked) {
@@ -812,6 +826,12 @@ function runStatusTitle(r, picked) {
       const why = a.error ? `：${a.error}` : '（脚本没有给出原因）';
       return `账号 ${name} 失败${why}`;
     }).join('\n');
+  }
+  if (r.signal === 'SIGKILL') {
+    const why = '（多半是超过了脚本的等待时限，默认 8 小时）';
+    const left = accs.filter(runAccountUnfinished).map(a => String(a.email || '').split('@')[0] || '账号');
+    if (left.length) return `${left.join('、')} 没跑完：运行被强制结束${why}，得分按运行日志算`;
+    return `${picked ? '所选账号' : '所有账号'}都跑完了，但运行被强制结束${why}`;
   }
   const done = picked ? '所选账号跑完了' : '所有账号都跑完了';
   if (!accs.length) return r.code === 143 ? '运行被手动停止' : (r.code != null && r.code !== 0 ? `进程退出码 ${r.code}` : '');
@@ -832,6 +852,11 @@ function runAccountDetail(a) {
     const got = a.collected == null ? '' : ' +' + a.collected;
     const title = '账号失败，本次得分 ' + (a.collected == null ? '未知' : '+' + a.collected) + full;
     return `<span style="color:#b91c1c" title="${esc(title)}">${name}${got} 失败${esc(brief)}</span>`;
+  }
+  if (runAccountUnfinished(a)) {
+    // 得分来自运行日志（脚本没给出「账户完成」的汇总）
+    const t = '运行在它跑完前就结束了，得分按运行日志算';
+    return `<span title="${esc(t)}">${name} ${a.collected == null ? '—' : '+' + a.collected}${manual} <span style="color:#b45309">未跑完</span></span>`;
   }
   return `${name} ${a.collected == null ? '—' : '+' + a.collected}${manual}`;
 }
@@ -922,6 +947,7 @@ async function loadSettingsInfo() {
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => showSection(b.dataset.sec); });
 document.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => showSection(b.dataset.open); });
 
+let _authWarned = false;
 async function loadStatus() {
   try {
     const st = await api('/status');
@@ -935,9 +961,12 @@ async function loadStatus() {
     $('#startBtn').disabled = running;
     $('#stopBtn').disabled = !running;
     $('#verText').textContent = st.version ? '脚本 v' + st.version : '脚本 —';
+    // 连不上脚本时把原因写在页头，别显示“空闲，等待触发”误导人；鉴权被拒进页面时再提示一次
+    const why = st.state ? '' : String(st.error || '');
     $('#pageSub').textContent = running
       ? `开始于 ${new Date(st.startedAt || Date.now()).toLocaleTimeString('zh-CN')} · ${live.currentAccount || '准备中'}`
-      : (st.lastExit ? `上次退出码 ${st.lastExit.code ?? '—'} · ${new Date(st.lastExit.at || Date.now()).toLocaleString('zh-CN')}` : '空闲，等待触发');
+      : (st.lastExit ? `上次退出码 ${st.lastExit.code ?? '—'} · ${new Date(st.lastExit.at || Date.now()).toLocaleString('zh-CN')}` : (why || '空闲，等待触发'));
+    if (st.code === 'API_AUTH_FAILED' && !_authWarned) { _authWarned = true; flash(why, true); }
     const startedAt = st.startedAt || run.startedAt;
     $('#kRun').innerHTML = running ? fmtDur(Date.now() - new Date(startedAt || Date.now()).getTime()) : '空闲';
     $('#kRunSub').textContent = running ? `${live.currentAccount || '—'} · 已得 ${live.gained ?? 0} 分` : '等待计划或手动触发';

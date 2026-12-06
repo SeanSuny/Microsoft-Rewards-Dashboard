@@ -499,7 +499,9 @@ def account_sched_loop():
 
 def load_kv(path):
     out = {}
-    with open(path, "r", encoding="utf-8") as f:
+    # utf-8-sig：数据目录挂到宿主机后，panel.conf 可能被 Windows 记事本存成带 BOM 的 UTF-8，
+    # 不去掉 BOM 的话第一行的键名会带上它，这一项就等于没配
+    with open(path, "r", encoding="utf-8-sig") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#") or "=" not in line:
@@ -600,7 +602,15 @@ def api_call(method, path, body=None, timeout=60):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
-        return e.code, e.read()
+        code, raw = e.code, e.read()
+        if code == 401:
+            # 脚本的控制 API 拒绝了面板 = 两边 API_TOKEN 不一致。把上游的 "Unauthorized" 换成能照着做的话；
+            # 状态码先留着（proxy_status 再决定回给浏览器时换不换）。
+            return code, json.dumps({
+                "error": "脚本容器拒绝了面板的鉴权：两边的 API_TOKEN 不一致",
+                "code": "API_AUTH_FAILED",
+            }).encode()
+        return code, raw
     except Exception as e:
         # 不把 urllib 的原始异常直接甩给用户（带本机编码的系统报错，对使用者毫无意义）。
         # detail 只回给已登录的面板用户，便于排错。
@@ -609,6 +619,14 @@ def api_call(method, path, body=None, timeout=60):
             "code": "API_UNREACHABLE",
             "detail": str(e)[:200],
         }).encode()
+
+
+def proxy_status(code):
+    """面板把脚本控制 API 的响应回给浏览器时用的状态码。
+
+    上游 401 必须换成 502：页面只凭 /api/* 的 401 判断“面板登录过期”，原样透传的话，面板密码输对了
+    也会立刻弹回登录框，看着就像密码不对（其实两边 API_TOKEN 对不上）。401 只留给面板自己的登录失效。"""
+    return 502 if code == 401 else code
 
 
 def proxy_blocked(target):
@@ -1838,6 +1856,7 @@ def runs_container(days=3, account=None):
         data = []
     cutoff = time.time() - days * 86400
     rows = []
+    unfinished = []          # (运行开始, 运行结束, 账号明细)：没跑到「账户完成」的账号，得分要按日志重算
     for e in data:
         try:
             ts = _dt.datetime.strptime(str(e.get("startedAt"))[:19], "%Y-%m-%dT%H:%M:%S").replace(
@@ -1850,25 +1869,37 @@ def runs_container(days=3, account=None):
         totals = run.get("totals") or {}
         exitinfo = e.get("exit") or {}
         accs = []
+        pending = []             # 这次运行里没跑完的账号，等行建好再登记
         for a in (run.get("accounts") or []):
-            accs.append({"email": a.get("email"),
-                         "collected": a.get("collectedPoints"),
-                         "before": a.get("initialPoints"),
-                         "after": a.get("finalPoints"),
-                         # 账号为什么算失败：success=False 或带着错误信息（见 sync_history 的判定）
-                         "success": a.get("success"),
-                         "error": a.get("error")})
+            acc = {"email": a.get("email"),
+                   "collected": a.get("collectedPoints"),
+                   "before": a.get("initialPoints"),
+                   "after": a.get("finalPoints"),
+                   # 账号为什么算失败：success=False 或带着错误信息（见 sync_history 的判定）
+                   "success": a.get("success"),
+                   "error": a.get("error")}
+            # 运行结束了，账号却既没说成功也没报错：它没跑到「账户完成」（多半是整轮运行被强制结束）
+            if a.get("success") is None and not a.get("error"):
+                acc["unfinished"] = True
+                end = _iso_to_epoch(e.get("endedAt")) or (ts + round(float(totals.get("runtimeMinutes") or 0) * 60))
+                pending.append((ts, end, acc))
+            accs.append(acc)
         collected = totals.get("collected")
-        rows.append({
+        row = {
             "ts": ts,
             "start": time.strftime("%Y-%m-%d %H:%M", time.localtime(ts)),
             # 前端按「秒」渲染耗时；文件里存的是分钟
             "dur": round(float(totals.get("runtimeMinutes") or 0) * 60),
             "status": exitinfo.get("status") or run.get("status") or "",
             "code": exitinfo.get("code"),
+            "signal": exitinfo.get("signal"),
             "collected": collected,
             "accounts": accs,
-        })
+        }
+        rows.append(row)
+        unfinished.extend(p + (row,) for p in pending)
+    if unfinished:
+        _fix_unfinished(unfinished)
     # 先在当天的完整记录上叠加差额，再按账号筛选：每个账号的"最后一次运行"和差额
     # 在筛选前后才是同一个，不会因为别的运行被筛掉而变
     rows.sort(key=lambda r: r["ts"], reverse=True)
@@ -1890,6 +1921,29 @@ def runs_container(days=3, account=None):
             out.append(r)
         rows = out
     return rows
+
+
+def _fix_unfinished(unfinished, slack=300):
+    """没跑到「账户完成」的账号：把控制 API 给的得分换成按运行日志算出来的值（只改显示，不动落盘数据）。
+
+    控制 API 的 /history 在这种情况下给的是它自己的实时计数（collectedPoints ?? live.gained），
+    读文每个阶段的三种日志各算一次、搜索又只认收尾汇总：实际 90 分会记成 120。
+    日志里找不到这个账号在这段时间的记录（被裁剪、面板当时没在线采集）就保留原值。"""
+    import stats as statsmod
+    try:
+        events = statsmod.cached_events()
+    except Exception as e:
+        log("[runs] 读运行日志失败，未跑完的账号沿用控制 API 的得分", e)
+        return
+    for start, end, acc, row in unfinished:
+        pts = statsmod.account_run_points(acc.get("email"), start - slack, end + slack, events=events)
+        if pts is None:
+            continue
+        old = acc.get("collected")
+        acc["collected"] = pts
+        # 行合计是控制 API 按旧值算的，跟着改
+        if row.get("collected") is not None and old is not None:
+            row["collected"] += pts - int(old)
 
 
 def _overlay_rewards(rows):
@@ -2341,7 +2395,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(403, {"error": "面板不代理 /config（含账号密码）"})
             qs = ("?" + u.query) if u.query else ""
             code, body = api_call("GET", target + qs, timeout=30)
-            self.send_response(code)
+            self.send_response(proxy_status(code))
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -2633,7 +2687,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 payload = {}
             code, resp = api_call("POST", target, payload, timeout=120)
-            self.send_response(code)
+            self.send_response(proxy_status(code))
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(resp)))
             self.end_headers()
@@ -2764,7 +2818,7 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     payload = {}
             code, resp = api_call(method, target, payload, timeout=120)
-            self.send_response(code)
+            self.send_response(proxy_status(code))
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(resp)))
             self.end_headers()

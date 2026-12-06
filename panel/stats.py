@@ -95,46 +95,70 @@ def _record_time(obj):
     return None
 
 
-def _v5_record(obj):
-    """把一条结构化日志（v5 或 V4-china 的控制 API）归一化成 (date, user, platform, title, msg, hh, mi, ss)。"""
+def _record_epoch(obj):
+    """结构化日志的时间 → epoch 秒（东八区口径）；解析不了返回 None。"""
     dt = _record_time(obj)
-    if not dt:
+    return dt.timestamp() if dt else None
+
+
+def _event(obj):
+    """把一条结构化日志（v5 或 V4-china 的控制 API）归一化成
+    (epoch, date, user, platform, title, msg, hh, mi, ss)。"""
+    epoch = _record_epoch(obj)
+    if not epoch:
         return None
     user = str(obj.get("u") or "").strip()
     # v5 的 user 是完整邮箱（v4 是本地部分），统计口径统一取本地部分，避免同号出现两条
     if "@" in user:
         user = user.split("@")[0]
+    user = user.lower()
     platform = str(obj.get("p") or "").strip()
     title = str(obj.get("ti") or "").strip()
     msg = str(obj.get("msg") or "")
     if not title or not user:
         return None
-    return (dt.date().isoformat(), user, platform, title, msg, dt.hour, dt.minute, dt.second)
+    dt = datetime.fromtimestamp(epoch, TZ)
+    return (epoch, dt.date().isoformat(), user, platform, title, msg, dt.hour, dt.minute, dt.second)
 
 
-def parse_lines(lines, records=None):
-    """lines = v4 原始文本行；records = v5 结构化日志 dict 列表（优先）。"""
-    days = defaultdict(lambda: defaultdict(new_acct))
-    read_seen = set()
+def _raw_event(line):
+    m = LINE_RE.match(line.strip())
+    if not m:
+        return None
+    mo, da, yr, hh, mi, ss, ap, user, level, platform, title, msg = m.groups()
+    hh = int(hh) % 12 + (12 if ap == "PM" else 0)
+    try:
+        dt = datetime(int(yr), int(mo), int(da), hh, int(mi), int(ss), tzinfo=TZ)
+    except Exception:
+        return None
+    return (dt.timestamp(), dt.date().isoformat(), user.strip().lower(), platform, title, msg, hh, int(mi), int(ss))
 
-    parsed = []
+
+def parse_events(lines, records):
+    """原始文本行 + 结构化记录 → 统一的事件列表（保持原顺序）。"""
+    out = []
     for obj in records or []:
-        r = _v5_record(obj)
+        r = _event(obj)
         if r:
-            parsed.append(r)
+            out.append(r)
     for line in lines:
-        m = LINE_RE.match(line.strip())
-        if not m:
-            continue
-        mo, da, yr, hh, mi, ss, ap, user, level, platform, title, msg = m.groups()
-        hh = int(hh) % 12 + (12 if ap == "PM" else 0)
-        date = f"{int(yr):04d}-{int(mo):02d}-{int(da):02d}"
-        parsed.append((date, user, platform, title, msg, hh, int(mi), int(ss)))
+        r = _raw_event(line)
+        if r:
+            out.append(r)
+    return out
 
-    for date, user, platform, title, msg, hh, mi, ss in parsed:
-        if user in ("MAIN", "API", ""):
+
+def _ingest(events, bucket=None):
+    """把事件累加成 {日期或桶名: {账号: 记录}}。bucket 指定时所有事件进同一个桶（按运行时间段统计用）。"""
+    days = defaultdict(lambda: defaultdict(new_acct))
+
+    for epoch, date, user, platform, title, msg, hh, mi, ss in events:
+        if user.upper() in ("MAIN", "API", ""):
             continue
-        rec = days[date][user]
+        rec = days[bucket or date][user]
+        if epoch >= rec.get("_last_epoch", 0):
+            rec["_last_epoch"] = epoch
+            rec["_last_run_at"] = f"{date}T{hh:02d}:{mi:02d}:{ss:02d}"
 
         if title == "ACCOUNT-END":
             mp = POINTS_RE.search(msg)
@@ -155,6 +179,11 @@ def parse_lines(lines, records=None):
             rec["balance"] = int(BALANCE_RE.search(msg).group(1))
             rec.setdefault("email", user)
             continue
+
+        # 带余额的每一行都记下：账号没跑到「账户完成」时（运行被中途结束），余额用最后一次读到的
+        mb = BALANCE_RE.search(msg)
+        if mb:
+            rec["_last_balance"] = int(mb.group(1))
 
         mp = POINTS_RE.search(msg)
         if not mp:
@@ -190,7 +219,60 @@ def parse_lines(lines, records=None):
             rec["punch"] = max(rec["punch"], n)
         elif title.startswith("CLAIM-BONUS"):
             rec["bonus"] = max(rec["bonus"], n)
+    for accts in days.values():
+        for rec in accts.values():
+            # 没有汇总行的账号：最后运行时间和余额取它在日志里的最后一条记录
+            if rec["lastRunAt"] is None and rec.get("_last_run_at"):
+                rec["lastRunAt"] = rec["_last_run_at"]
+            if rec["balance"] is None and rec.get("_last_balance") is not None:
+                rec["balance"] = rec["_last_balance"]
+            for k in ("_last_epoch", "_last_run_at", "_last_balance"):
+                rec.pop(k, None)
     return days
+
+
+def parse_lines(lines, records=None):
+    """lines = v4 原始文本行；records = v5 结构化日志 dict 列表（优先）。"""
+    return _ingest(parse_events(lines, records))
+
+
+_EVENTS_CACHE = {"key": None, "events": []}
+
+
+def cached_events():
+    """parse_events(归档 + runlog.jsonl) 的结果，按文件大小和修改时间缓存。
+    运行历史每次请求都要按时间段回查日志，不能每次重读整个 runlog。"""
+    key = []
+    for path in (ARCHIVE, RUNLOG):
+        try:
+            key.append((path, os.path.getsize(path), int(os.path.getmtime(path))))
+        except OSError:
+            key.append((path, None, None))
+    key = tuple(key)
+    if _EVENTS_CACHE["key"] != key:
+        _EVENTS_CACHE["events"] = parse_events(*collect_lines())
+        _EVENTS_CACHE["key"] = key
+    return _EVENTS_CACHE["events"]
+
+
+def account_run_points(email, start, end, events=None):
+    """某个账号在一次运行的时间段 [start, end]（epoch 秒）里，脚本日志能确认的得分。
+
+    账号没跑到「账户完成」那一行时用（运行超过等待时限被强制结束等）。那时控制 API /history 给的
+    得分是它自己的实时计数：读文每个阶段的三种日志各算一次（30 分记成 90），搜索又只认收尾汇总，
+    既多又漏，不能用。日志里这段时间没有这个账号的记录时返回 None，由调用方保留原值。"""
+    local = str(email or "").split("@")[0].strip().lower()
+    if not local:
+        return None
+    if events is None:
+        events = cached_events()
+    picked = [e for e in events if e[2] == local and start <= e[0] <= end]
+    if not picked:
+        return None
+    rec = _ingest(picked, bucket="run").get("run", {}).get(local)
+    if not rec:
+        return None
+    return acct_tasks(rec)[0]
 
 
 def acct_tasks(rec):
@@ -286,9 +368,13 @@ def build(days=14):
                 rec[name] = cur
             if cur["balance"] is None and isinstance(info.get("balance"), int):
                 cur["balance"] = info["balance"]
-            # 站点今日积分已含脚本跑出来的部分，只补差额，不重复计数
-            if pts > cur["total"]:
-                cur["manual"] = pts - cur["total"]
+            # 站点今日积分已含脚本跑出来的部分，只补差额，不重复计数。
+            # 脚本自己的得分：有「账户完成」汇总行就是它；运行被中途结束（比如超过等待时限被强杀）
+            # 的账号没有汇总行，这时用日志分项之和 —— 否则整个站点读数都会被算成"手动完成"
+            base = max(int(cur["total"] or 0),
+                       sum(acct_tasks({**cur, "total": 0, "manual": 0})[1].values()))
+            if pts > base:
+                cur["manual"] = pts - base
                 cur["total"] = pts
         accounts, tasks_total, total = {}, defaultdict(int), 0
         for acct, r in rec.items():
