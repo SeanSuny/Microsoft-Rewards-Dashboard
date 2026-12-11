@@ -763,7 +763,7 @@ function showSection(sec) {
   if (sec === 'notify') loadNotify();
   if (sec === 'acct') loadAccounts();
   // 奖励中心不自动读：进页面只准备账号下拉框和设置，数据等用户点「刷新」（每次要开浏览器约 25 秒）
-  if (sec === 'rewards') { initRewardAccounts(); loadRewardsConf(); }
+  if (sec === 'rewards') { initRewardAccounts().then(() => rwSyncLatest()); loadRewardsConf(); }
   if (sec === 'proxy') loadProxies();
   if (sec === 'settings') loadSettingsInfo();
   if (sec === 'dash') { loadSystem(); loadRuns(); }
@@ -2399,7 +2399,7 @@ function rwClaimNote(d) {
   const info = (d.claimInfo || []).filter(Boolean).map(x => String(x).slice(0, 120)).join('；').slice(0, 400);
   return info ? `${s}（${info}）` : s;
 }
-// 把账号最近一次读到的数放到屏幕上。state：null = 之前留下的；'fresh' = 刚读回来；'synced' = 刚读回来且已计入总览
+// 把账号最近一次读到的数放到屏幕上。state：null = 之前留下的；'fresh' = 刚读回来；'synced' = 刚读回来且已计入总览；'auto' = 定时领取留下的
 function rwShow(acc, state) {
   const m = rwMem[acc];
   if (!m) { resetRewards(); return; }
@@ -2407,7 +2407,8 @@ function rwShow(acc, state) {
   const at = new Date(m.at);
   $('#rwMsg').textContent = !state
     ? `更新于 ${at.toLocaleString('zh-CN', {hour12: false})} · ${rwNote(m.data)} · 点「刷新」读取最新`
-    : `已更新 · ${at.toLocaleTimeString('zh-CN')} · ${rwNote(m.data)}` + (state === 'synced' ? ' · 今日已赚已计入总览' : '');
+    : `已更新 · ${at.toLocaleTimeString('zh-CN')} · ${rwNote(m.data)}`
+      + (state === 'synced' ? ' · 今日已赚已计入总览' : state === 'auto' ? ' · 定时自动领取' : '');
 }
 // 读取成功才记下来、才更新屏幕；失败时屏幕上留着上一次读到的数，只提示原因
 function rwApply(acc, d, synced) {
@@ -2420,6 +2421,22 @@ function rwApply(acc, d, synced) {
   // 下拉框读取期间是锁住的；万一账号还是变了，结果仍记在它所属的账号名下，只是不往屏幕上放
   if (($('#rwAccount').value || '1') === acc) rwShow(acc, synced ? 'synced' : 'fresh');
   return true;
+}
+// 定时领取的结果由服务端落盘；这里只读本地文件，不开浏览器。比本地刷新结果新才覆盖。
+async function rwSyncLatest(acc) {
+  acc = acc || $('#rwAccount').value || '1';
+  try {
+    const r = await papi('/panel/rewards/latest?account=' + encodeURIComponent(acc));
+    const e = r.entry;
+    const at = e && e.data && e.data.ok ? Date.parse(e.at || '') : NaN;
+    if (!Number.isFinite(at)) return;
+    const cur = rwMem[acc];
+    const cat = cur && (typeof cur.at === 'number' ? cur.at : Date.parse(cur.at));
+    if (Number.isFinite(cat) && cat >= at) return;
+    rwMem[acc] = {at, data: e.data, auto: true};
+    try { localStorage.setItem(RW_STORE, JSON.stringify(rwMem)); } catch (err) {}
+    if (($('#rwAccount').value || '1') === acc) rwShow(acc, 'auto');
+  } catch (err) {}
 }
 function renderRewards(d) {
   $('#rwPoints').textContent = d.points == null ? '—' : nf(d.points);
@@ -2480,7 +2497,7 @@ async function loadRewardsConf() {
 }
 $('#rwRefresh').onclick = loadRewards;
 // 切换账号：换成该账号上一次读到的数，没有就读「点刷新」；不自动读
-$('#rwAccount').onchange = () => rwShow($('#rwAccount').value || '1', null);
+$('#rwAccount').onchange = () => { rwShow($('#rwAccount').value || '1', null); return rwSyncLatest(); };
 $('#rwClaim').onclick = async () => {
   const acc = $('#rwAccount').value || '1';
   if (!confirm('立即领取 rewards.bing.com 上的可领取积分？约 1 分钟，领完会再读一次。')) return;

@@ -34,6 +34,8 @@ RUNHIST = os.path.join(BASE, "run-history.json")
 # 奖励中心「今日已赚」快照：手动在 rewards.bing.com 做的任务不会写脚本日志，
 # 查/领奖励时把站点读数按日期落盘，stats.py 再并入当天统计（取较大值，不重复计）。
 REWARDS_TODAY = os.path.join(BASE, "rewards-today.json")
+# 定时自动领取的完整读数：奖励中心进页面/切账号时直接展示，不必再开浏览器刷新
+REWARDS_LATEST = os.path.join(BASE, "rewards-latest.json")
 PORT = int(os.environ.get("PANEL_PORT", "5310"))
 
 
@@ -415,6 +417,31 @@ def rewards_run(email, claim=False):
     return data
 
 
+def record_rewards_latest(email, data):
+    """定时领取跑完保存完整读数，供奖励中心下次进入时直接展示。失败结果不覆盖上次成功的。"""
+    local = str(email or "").split("@")[0].strip()
+    if not local or not data.get("ok"):
+        return False
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "data": data}
+    with REWARDS_TODAY_LOCK:
+        all_data = load_json(REWARDS_LATEST, {})
+        if not isinstance(all_data, dict):
+            all_data = {}
+        all_data[local] = entry
+        save_json(REWARDS_LATEST, all_data)
+    return True
+
+
+def rewards_latest(email):
+    local = str(email or "").split("@")[0].strip()
+    if not local:
+        return None
+    with REWARDS_TODAY_LOCK:
+        all_data = load_json(REWARDS_LATEST, {})
+    entry = all_data.get(local) if isinstance(all_data, dict) else None
+    return entry if isinstance(entry, dict) else None
+
+
 def rewards_conf():
     return load_json(os.path.join(BASE, "rewards.json"),
                      {"autoClaim": True, "cron": "10 9 * * *", "accounts": [1, 2]})
@@ -464,6 +491,10 @@ def rewards_loop():
                             continue
                         d = rewards_run(email, claim=True)
                         log(f"[rewards] {email} 领取={d.get('claimed')} 可领取={d.get('claimable')} 错误={d.get('errors')}")
+                        try:
+                            record_rewards_latest(email, d)
+                        except Exception as e:
+                            log("[rewards] 定时读数保存失败", e)
         except Exception as e:
             log("[rewards] 自动领取异常", e)
         time.sleep(30)
@@ -2227,6 +2258,14 @@ class Handler(BaseHTTPRequestHandler):
             d = rewards_run(email)
             return self.send_json(200, {"email": email, "account": idx, "data": d,
                                         "synced": bool(d.get("ok") and isinstance(d.get("todayPoints"), int))})
+
+        if p == "/panel/rewards/latest":
+            qs = parse_qs(u.query)
+            idx = int((qs.get("account") or ["1"])[0])
+            email = account_email(idx)
+            if not email:
+                return self.send_json(404, {"error": f"账号 {idx} 不存在"})
+            return self.send_json(200, {"email": email, "account": idx, "entry": rewards_latest(email)})
 
         if p == "/panel/login/status":
             return self.send_json(200, login_assist_mod().status())
